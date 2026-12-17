@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+build/
+dist/
+*.spec.bak
+.DS_Store
