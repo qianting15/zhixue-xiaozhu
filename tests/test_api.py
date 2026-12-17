@@ -119,6 +119,17 @@ def test_full_flow(tmp_path, monkeypatch):
         settings = c.put("/api/settings", json={"llm_model": "deepseek-chat", "llm_api_key": ""}).json()
         assert settings["configured"] is False
 
+        # 本地大模型：本机地址无需 API Key 即视为已配置
+        local = c.put("/api/settings", json={"llm_base_url": "http://127.0.0.1:11434/v1", "llm_model": "qwen2.5:3b"}).json()
+        assert local["configured"] is True and local["is_local"] is True and local["has_key"] is False
+
+        # 本机配置探测与模型推荐
+        sysinfo = c.get("/api/system").json()
+        assert sysinfo["ram_gb"] > 0 and sysinfo["cpu"] and sysinfo["models"]
+        assert any(m["recommended"] for m in sysinfo["models"])
+        assert all(m["pull_command"].startswith("ollama pull ") for m in sysinfo["models"])
+        assert "local_servers" in sysinfo and "advice" in sysinfo
+
         assert c.delete(f"/api/documents/{doc['id']}").json()["ok"] is True
         assert [d["id"] for d in c.get("/api/documents").json()["items"]] == [pasted["id"]]
         assert c.delete(f"/api/documents/{doc['id']}").status_code == 404

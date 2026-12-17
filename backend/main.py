@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import db, documents, export, llm, qa, quiz
+from . import db, documents, export, hardware, llm, qa, quiz
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SAMPLES_DIR = BASE_DIR / "samples"
@@ -299,6 +299,12 @@ def settings_test(conn=DB):
         return {"ok": True, "reply": reply[:50]}
     except llm.LLMError as e:
         return {"ok": False, "error": str(e)}
+
+
+@app.get("/api/system")
+def system_info(refresh: bool = False):
+    """本机硬件配置、已运行的本地模型服务与适配的模型下载推荐。"""
+    return hardware.system_report(refresh=refresh)
 
 
 # ---------------- 前端静态资源 ----------------

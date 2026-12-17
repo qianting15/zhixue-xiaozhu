@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import LocalModelPanel from './LocalModelPanel.jsx'
 
 const DEEPSEEK_KEYS_URL = 'https://platform.deepseek.com/api_keys'
 
@@ -17,6 +18,14 @@ export default function Settings({ notify, onDataChange, mascotOn = true, onTogg
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [dataBusy, setDataBusy] = useState('')
+  const [showLocal, setShowLocal] = useState(false)
+
+  function useLocalModel(url, name) {
+    setBaseUrl(url)
+    setModel(name)
+    setMessage(`已填入本地模型 ${name}，点击“保存设置”后生效（本地模型无需 API Key）`)
+    notify?.('happy', `已填入本地模型 ${name}`)
+  }
 
   async function load() {
     try {
@@ -116,7 +125,11 @@ export default function Settings({ notify, onDataChange, mascotOn = true, onTogg
 
       <form className="card settings-form" onSubmit={save}>
         <div className={`mode-banner ${info?.configured ? 'ok' : 'warn'}`}>
-          {info?.configured ? `当前状态：已配置大模型（${info.llm_model}，密钥 ${info.key_hint}）` : '当前状态：未配置大模型，正在使用本地降级模式'}
+          {info?.configured
+            ? (info.is_local
+              ? `当前状态：本地大模型（${info.llm_model}，无需 API Key）`
+              : `当前状态：已配置大模型（${info.llm_model}，密钥 ${info.key_hint}）`)
+            : '当前状态：未配置大模型，正在使用本地降级模式'}
         </div>
 
         <label>
@@ -135,7 +148,7 @@ export default function Settings({ notify, onDataChange, mascotOn = true, onTogg
           <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)}
                  placeholder={info?.has_key ? `已保存（${info.key_hint}），留空则不修改` : 'sk-...'} autoComplete="off" />
           <span className="hint">
-            密钥只保存在本机 SQLite 数据库中，不会上传到任何其他地方；也可以改用环境变量 DEEPSEEK_API_KEY。
+            密钥只保存在本机 SQLite 数据库中，不会上传到任何其他地方；也可以改用环境变量 DEEPSEEK_API_KEY；使用本地模型时 API Key 可留空。
             <a href={DEEPSEEK_KEYS_URL} target="_blank" rel="noreferrer"> 前往 DeepSeek 开放平台获取 Key ↗</a>
           </span>
         </label>
@@ -147,6 +160,17 @@ export default function Settings({ notify, onDataChange, mascotOn = true, onTogg
           <button className="btn" type="button" onClick={test} disabled={busy || !info?.configured}>测试连接</button>
         </div>
       </form>
+
+      <div className="card settings-form">
+        <h3>💻 本地大模型部署助手</h3>
+        <p className="muted small">不想用在线 API Key？可以检测这台电脑的 CPU / 内存 / 显卡，推荐能流畅运行的本地模型，并一键填入 Ollama 等本地推理服务的配置。</p>
+        <div className="form-actions">
+          <button className="btn" type="button" onClick={() => setShowLocal((v) => !v)}>
+            {showLocal ? '收起本地模型助手' : '检测本机配置并推荐模型'}
+          </button>
+        </div>
+        {showLocal && <LocalModelPanel onUse={useLocalModel} notify={notify} currentModel={model} />}
+      </div>
 
       <div className="card settings-form">
         <h3>🐋 吉祥物</h3>

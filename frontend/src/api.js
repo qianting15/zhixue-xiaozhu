@@ -84,4 +84,5 @@ export const api = {
   settings: () => request('/api/settings'),
   saveSettings: (body) => request('/api/settings', json('PUT', body)),
   testSettings: () => request('/api/settings/test', { method: 'POST' }),
+  systemInfo: (refresh = false) => request(`/api/system${refresh ? '?refresh=true' : ''}`),
 }
