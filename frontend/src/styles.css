@@ -937,7 +937,25 @@ body {
 }
 .topbar .nav.qg-tabs button { position: relative; z-index: 0; transition: color 0.2s ease; }
 .topbar .nav.qg-tabs button.active { color: transparent; }
-.topbar .nav .qg-lens.qg-pill:not(.qg-rendered),
+.topbar .nav .qg-lens.qg-pill {
+  /* 顶栏滑动胶囊：透明玻璃，不使用蓝色填充；只保留清澈的玻璃高光与折射感 */
+  background:
+    radial-gradient(130% 160% at 26% 0%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.3) 34%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.24) 46%, rgba(226, 241, 255, 0.18) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.04);
+  backdrop-filter: blur(18px) saturate(190%) brightness(1.04);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 14px rgba(255, 255, 255, 0.38),
+    0 6px 18px rgba(30, 72, 140, 0.12),
+    0 1px 3px rgba(30, 72, 140, 0.08);
+}
+.topbar .nav .qg-lens.qg-pill::after {
+  background: linear-gradient(var(--qg-angle), rgba(255, 255, 255, 0.98) 5%, rgba(255, 255, 255, 0.5) 32%, rgba(120, 150, 190, 0.18) 54%, rgba(255, 255, 255, 0.62) 71%, rgba(255, 255, 255, 0.98) 95%);
+  opacity: 0.85;
+}
 .key-tabs .qg-lens.qg-pill:not(.qg-rendered) {
   background:
     radial-gradient(120% 150% at 28% 0%, rgba(255, 255, 255, 0.72), transparent 46%),
@@ -949,7 +967,6 @@ body {
   -webkit-backdrop-filter: blur(10px) saturate(170%);
   backdrop-filter: blur(10px) saturate(170%);
 }
-.topbar .nav .qg-lens.qg-pill:not(.qg-rendered)::after,
 .key-tabs .qg-lens.qg-pill:not(.qg-rendered)::after {
   background: linear-gradient(var(--qg-angle), #fff 5%, rgba(239, 255, 255, 0.55) 32%, rgba(22, 32, 52, 0.16) 54%, rgba(190, 220, 255, 0.5) 71%, #fff 95%);
 }

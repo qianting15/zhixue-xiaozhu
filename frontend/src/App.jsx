@@ -86,7 +86,7 @@ export default function App() {
   useEffect(() => {
     const glass = window.QyinGlass
     if (!glass || !navRef.current) return undefined
-    const handle = glass.tabs(navRef.current, { keyboard: true, accent: '#ffffff' })
+    const handle = glass.tabs(navRef.current, { keyboard: true, accent: '#123c7a' })
     const refresh = () => glass.refresh()
     const timers = [setTimeout(refresh, 120), setTimeout(refresh, 600), setTimeout(refresh, 1500)]
     document.fonts?.ready.then(refresh).catch(() => {})
