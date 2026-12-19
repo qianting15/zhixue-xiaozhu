@@ -19,8 +19,8 @@
 | 🎯 错题专项 | 错题本可一键 **“只练错题”**，或从“在线自测”按知识点范围组一套错题重练卷（`source=wrong`）。 |
 | 🔖 错题本 | 答错自动收录；**连续答对 2 次才移出错题本**；按 **1 / 3 / 7 天** 间隔安排下次复习，首页与学习报告会提示“今日待复习”的错题数量。 |
 | 📊 学习报告 | 海洋蓝配色的纯 SVG 图表：正确率环形图、近 7 天答题趋势、**按资料统计**、错题知识点分布；可一键 **导出 PDF 学习报告**；也可把任意资料导出为 **复习提纲**（Markdown / Word .docx），自动整理章节结构、核心概念定义和错题回顾。 |
-| 🐋 大肥鱼虚拟形象 | **Live2D 实时渲染**的鲸鱼娘学习伙伴：眨眼、呼吸、视线跟随、**说话口型同步**，思考时冒出问号、答对时开心、答错时打气、出错时流汗；待机偶尔吐泡泡。首页大图展示，其他页面右下角常驻，可点击互动；Live2D 加载失败时**退回静态鲸鱼娘立绘**；可在设置中**关闭吉祥物**。 |
-| ⚙️ 设置与数据管理 | 配置任意 OpenAI 兼容接口（DeepSeek、通义千问兼容模式、本地 Ollama 等）并测试连接；**本地大模型部署助手**（检测本机硬件、推荐模型、一键填入 Ollama 配置）；吉祥物显示开关；**导出 SQLite 数据库备份（.db）**、**清空全部学习数据**。密钥只保存在本机 SQLite。 |
+| 🐋 大肥鱼虚拟形象 | **Live2D 实时渲染**的鲸鱼娘学习伙伴：眨眼、呼吸、视线跟随、**说话口型同步**，思考时冒出问号、答对时开心、答错时打气、出错时流汗；待机偶尔吐泡泡。点击鲸鱼娘会播放与 DSHpet 同款的**点击音效**（`click-duck.wav`，音量 0.5，100ms 节流）；首页大图展示，其他页面右下角常驻，可点击互动；Live2D 加载失败时**退回静态鲸鱼娘立绘**；可在设置中**关闭吉祥物**或**关闭点击音效**。 |
+| ⚙️ 设置与数据管理 | 配置任意 OpenAI 兼容接口（DeepSeek、通义千问兼容模式、本地 Ollama 等）并测试连接；**本地大模型部署助手**（检测本机硬件、推荐模型、一键填入 Ollama 配置）；吉祥物显示与点击音效开关；**导出 SQLite 数据库备份（.db）**、**清空全部学习数据**。密钥只保存在本机 SQLite。 |
 | 🖥️ 原生桌面窗口 | 通过 pywebview + Edge WebView2 以**独立应用窗口**运行（不是浏览器标签页）：自带标题栏，适配高 DPI 缩放，内置后端自动选空闲端口，exe 使用鲸鱼娘图标。 |
 
 **降级模式**：没有填写 API Key 时，问答退回“检索摘录”模式，出题退回“模板出题”模式（含选择题），全部功能仍可演示和运行。
@@ -43,7 +43,7 @@
 - **文件解析**：pypdf（PDF）、python-docx（Word）、python-pptx（PPT）、fpdf2（PDF 学习报告）
 - **大模型调用**：httpx 直连 OpenAI 兼容 `/chat/completions` 接口，可插拔
 - **桌面壳**：pywebview 6（Windows 上使用 WinForms + WebView2 运行时）与 PyInstaller 打包
-- **测试**：pytest（后端 23 个用例）+ Vitest + Testing Library（前端 11 个用例）
+- **测试**：pytest（后端 30 个用例）+ Vitest + Testing Library（前端 20 个用例）
 
 ## 三、快速开始
 
@@ -110,20 +110,23 @@ zhixue-xiaozhu/
 │  ├─ quiz.py                大模型出题 / 模板出题（含选择题）/ 错题重练 / 判分 / 间隔复习 / 统计
 │  └─ export.py              复习提纲（Markdown / Word）与 PDF 学习报告生成
 ├─ samples/                  示例资料（人工智能导论、数据库系统复习笔记）
-├─ tests/                    后端自动化测试（pytest，23 个用例）
+├─ tests/                    后端自动化测试（pytest，30 个用例）
 ├─ frontend/                 前端（React + Vite）
 │  ├─ public/live2d/         鲸鱼娘 Live2D 模型（model/）+ 运行时库（vendor/）
 │  ├─ public/qyin/           青音液态玻璃控件源码（glass.css / core.js / tabs.js / track.js / switch.js）
+│  ├─ public/sounds/click-duck.wav  DSHpet 同款点击音效
 │  ├─ public/mascot-fallback.png  静态鲸鱼娘备用立绘
 │  ├─ public/favicon.png     页面图标
 │  ├─ src/App.jsx            页面框架、导航、全局大肥鱼状态、首次 Key 弹窗与页面联动
 │  ├─ src/api.js             接口封装
 │  ├─ src/live2d.js          单例 Live2D 渲染器：唯一 PIXI 应用与模型、口型同步、待机动作
+│  ├─ src/sound.js           点击音效：单例 Audio、0.5 音量、100ms 节流、开关持久化
 │  ├─ src/components/        Home / Docs / QA / Quiz / WrongBook / Stats / Settings / KeyModal / LocalModelPanel / Fish
 │  ├─ src/test/              前端测试（Vitest + Testing Library）
 │  └─ dist/                  已构建的静态页面与 live2d 资源（由后端托管）
 ├─ third_party/dsh-whale-girl-live2d/  第三方模型来源的 LICENSE / NOTICE / PROVENANCE 存档
 ├─ third_party/qyin-liquid-glass/  青音液态玻璃的 MIT 许可与来源说明
+├─ third_party/dsh-pet-click-sound/  DSHpet 点击音效的 MIT 许可与来源说明
 ├─ docs/screenshots/         运行截图
 └─ data/zhixue.db            运行后自动生成的数据库文件
 ```
@@ -160,7 +163,7 @@ zhixue-xiaozhu/
 # 后端（30 个用例）
 .\.venv\Scripts\python.exe -m pytest tests -q
 
-# 前端（14 个用例）
+# 前端（20 个用例）
 cd frontend
 npm test
 ```
@@ -216,3 +219,4 @@ npm test
 - **静态备用立绘**（`mascot-fallback.png`）与**应用图标**（`智学小助.ico`、`favicon.png`，取自 Live2D 模型自带 icon）来自同一鲸鱼娘开源素材体系，仅用于非商业课程演示。
 - **运行时库**：Live2D Cubism Core for Web（Live2D Inc.，遵循 Live2D Proprietary Software License）、PIXI.js 6.5.10（MIT）、pixi-live2d-display 0.4.0（MIT），随 `frontend/public/live2d/vendor/` 一并分发。
 - **液态玻璃控件**：顶部导航、配置弹窗页签与吉祥物开关使用 [Qyin24/qyin-liquid-glass](https://github.com/Qyin24/qyin-liquid-glass) 2.0 的 `glass.css`、`core.js`、`tabs.js`、`track.js`、`switch.js`（MIT，© 2026 Qyin24），原样存放于 `frontend/public/qyin/`；许可全文与说明存档于 `third_party/qyin-liquid-glass/`。本项目未引入其 WebGL 折射模块（`optics.js`），使用其 CSS 分层玻璃与按压/回弹/拖动手感，并叠加自己的海洋蓝配色。
+- **点击音效**：点击鲸鱼娘时播放的音效文件 `click-duck.wav` 与播放行为（音量 0.5、100ms 节流、失败静默）取自 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（MIT，© 2026 PC2005-cloud），原样存放于 `frontend/public/sounds/click-duck.wav`，许可与说明存档于 `third_party/dsh-pet-click-sound/`。

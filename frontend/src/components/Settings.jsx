@@ -10,9 +10,11 @@ function stamp() {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
 }
 
-export default function Settings({ notify, onDataChange, mascotOn = true, onToggleMascot }) {
+export default function Settings({ notify, onDataChange, mascotOn = true, onToggleMascot, soundOn = true, onToggleSound }) {
   const mascotRef = useRef(null)
   const mascotGlassRef = useRef(null)
+  const soundRef = useRef(null)
+  const soundGlassRef = useRef(null)
   const [info, setInfo] = useState(null)
   const [baseUrl, setBaseUrl] = useState('')
   const [model, setModel] = useState('')
@@ -24,15 +26,27 @@ export default function Settings({ notify, onDataChange, mascotOn = true, onTogg
 
   useEffect(() => {
     const glass = window.QyinGlass
-    if (!glass || !mascotRef.current) return undefined
-    const handle = glass.switch(mascotRef.current, { reflection: 'soft' })
-    mascotGlassRef.current = handle
-    return () => { handle.destroy(); mascotGlassRef.current = null }
+    if (!glass) return undefined
+    const handles = []
+    if (mascotRef.current) {
+      mascotGlassRef.current = glass.switch(mascotRef.current, { reflection: 'soft' })
+      handles.push(mascotGlassRef.current)
+    }
+    if (soundRef.current) {
+      soundGlassRef.current = glass.switch(soundRef.current, { reflection: 'soft' })
+      handles.push(soundGlassRef.current)
+    }
+    return () => {
+      handles.forEach((h) => h.destroy())
+      mascotGlassRef.current = null
+      soundGlassRef.current = null
+    }
   }, [])
 
   useEffect(() => {
     mascotGlassRef.current?.sync()
-  }, [mascotOn])
+    soundGlassRef.current?.sync()
+  }, [mascotOn, soundOn])
 
   function useLocalModel(url, name) {
     setBaseUrl(url)
@@ -193,6 +207,11 @@ export default function Settings({ notify, onDataChange, mascotOn = true, onTogg
           <span>显示鲸鱼娘吉祥物（首页立绘与右下角悬浮形象）</span>
         </label>
         <p className="hint">关闭后只隐藏演示用的 Live2D 形象，不影响任何学习功能；下次打开仍会记住你的选择。</p>
+        <label className="toggle">
+          <input ref={soundRef} type="checkbox" checked={soundOn} onChange={(e) => onToggleSound?.(e.target.checked)} />
+          <span>点击音效（点一下鲸鱼娘播一声同款叫声）</span>
+        </label>
+        <p className="hint">与 DSHpet 相同的点击音效：音量 0.5，100ms 内连续点击只响一次；关掉即完全静音，下次打开仍会记住你的选择。</p>
       </div>
 
       <div className="card settings-form">
@@ -209,6 +228,7 @@ export default function Settings({ notify, onDataChange, mascotOn = true, onTogg
         <p className="credit">
           大肥鱼（鲸鱼娘）Live2D 模型：B站@氵六青（绑定/动作/表情）；角色形象原作：上善无形「溟月」，女仆鲸鱼娘二设：ZipZipPipe；
           经开源项目 Andersen216/dsh-whale-girl-live2d 采用（代码 MIT，模型素材 CC BY-NC-SA 4.0，仅非商业使用）。
+          点击音效：PC2005-cloud/dsh-pet（MIT），click-duck.wav 原样使用。
           运行时：Live2D Cubism Core（Live2D Inc.）、PIXI.js 6.5.10（MIT）、pixi-live2d-display 0.4.0（MIT）。
         </p>
       </div>

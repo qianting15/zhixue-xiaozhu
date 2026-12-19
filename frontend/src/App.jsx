@@ -9,6 +9,7 @@ import WrongBook from './components/WrongBook.jsx'
 import Settings from './components/Settings.jsx'
 import Stats from './components/Stats.jsx'
 import KeyModal from './components/KeyModal.jsx'
+import { isClickSoundEnabled, setClickSoundEnabled } from './sound.js'
 
 const NAV = [
   { key: 'home', label: '学习台', icon: '🏠' },
@@ -39,6 +40,7 @@ export default function App() {
   const [mascotOn, setMascotOn] = useState(() => {
     try { return localStorage.getItem(MASCOT_PREF) !== 'off' } catch { return true }
   })
+  const [soundOn, setSoundOn] = useState(() => isClickSoundEnabled())
   const timerRef = useRef(null)
 
   const notify = useCallback((mood, say, revertMs = 5000) => {
@@ -123,6 +125,11 @@ export default function App() {
     setMascotOn(on)
     try { localStorage.setItem(MASCOT_PREF, on ? 'on' : 'off') } catch { /* ignore */ }
     if (!on) notify('idle', '')
+  }
+
+  function toggleSound(on) {
+    setSoundOn(on)
+    setClickSoundEnabled(on)
   }
 
   function viewSource(documentId, seq) {
@@ -210,7 +217,14 @@ export default function App() {
         {tab === 'wrong' && <WrongBook notify={notify} onDataChange={refreshStats} onPractice={startPractice} />}
         {tab === 'stats' && <Stats docs={docs} notify={notify} />}
         {tab === 'settings' && (
-          <Settings notify={notify} onDataChange={refreshAll} mascotOn={mascotOn} onToggleMascot={toggleMascot} />
+          <Settings
+            notify={notify}
+            onDataChange={refreshAll}
+            mascotOn={mascotOn}
+            onToggleMascot={toggleMascot}
+            soundOn={soundOn}
+            onToggleSound={toggleSound}
+          />
         )}
       </main>
 

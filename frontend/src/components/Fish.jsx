@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { registerMascot, subscribeMascot } from '../live2d.js'
+import { playClickSound } from '../sound.js'
 
 /* 大肥鱼 · 鲸鱼娘虚拟形象：气泡 + 由 live2d.js 单例渲染器借入的 Live2D 画布 */
 export default function Fish({ mood = 'idle', size = 180, say = '', className = '', onClick, priority = 1 }) {
@@ -32,11 +33,16 @@ export default function Fish({ mood = 'idle', size = 180, say = '', className = 
     slotRef.current?.setTalking(talking)
   }, [talking])
 
+  function handleClick(e) {
+    playClickSound()
+    onClick?.(e)
+  }
+
   return (
     <div
       className={`fish-wrap wg-wrap mood-${mood} ${className}`}
       style={{ width: W, height: H }}
-      onClick={onClick}
+      onClick={handleClick}
       title="鲸鱼娘大肥鱼"
     >
       {say ? <div className="fish-bubble" key={say}>{say}</div> : null}
