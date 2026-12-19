@@ -924,9 +924,510 @@ body {
 .model-cmd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; }
 .model-cmd code { flex: 1 1 auto; min-width: 120px; }
 .local-steps { border-top: 1px dashed #cfe1f7; padding-top: 8px; line-height: 1.7; }
+
+/* ---------------- 青音液态玻璃（Qyin Liquid Glass 2.0 · MIT）---------------- */
+/* 顶部导航：玻璃胶囊随选中项滑动，按住可拖动换页，松手回弹折返 */
+.topbar .nav.qg-tabs { touch-action: pan-y pinch-zoom; }
+.topbar .nav.qg-tabs button,
+.topbar .nav.qg-tabs button:hover,
+.topbar .nav.qg-tabs button.active {
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.topbar .nav.qg-tabs button { position: relative; z-index: 0; transition: color 0.2s ease; }
+.topbar .nav.qg-tabs button.active { color: transparent; }
+.topbar .nav .qg-lens.qg-pill:not(.qg-rendered),
+.key-tabs .qg-lens.qg-pill:not(.qg-rendered) {
+  background:
+    radial-gradient(120% 150% at 28% 0%, rgba(255, 255, 255, 0.72), transparent 46%),
+    linear-gradient(135deg, rgba(79, 142, 247, 0.94) 0%, rgba(59, 130, 246, 0.94) 46%, rgba(37, 99, 235, 0.94) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2px 5px rgba(29, 78, 216, 0.35),
+    0 6px 16px rgba(37, 99, 235, 0.32);
+  -webkit-backdrop-filter: blur(10px) saturate(170%);
+  backdrop-filter: blur(10px) saturate(170%);
+}
+.topbar .nav .qg-lens.qg-pill:not(.qg-rendered)::after,
+.key-tabs .qg-lens.qg-pill:not(.qg-rendered)::after {
+  background: linear-gradient(var(--qg-angle), #fff 5%, rgba(239, 255, 255, 0.55) 32%, rgba(22, 32, 52, 0.16) 54%, rgba(190, 220, 255, 0.5) 71%, #fff 95%);
+}
+
+/* 大模型配置弹窗的云端 / 本地切换栏 */
+.key-tabs.qg-tabs { touch-action: pan-y pinch-zoom; }
+.key-tabs.qg-tabs button,
+.key-tabs.qg-tabs button:hover,
+.key-tabs.qg-tabs button.active {
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.key-tabs.qg-tabs button { position: relative; z-index: 0; transition: color 0.2s ease; }
+.key-tabs.qg-tabs button.active { color: transparent; }
+
+/* 设置页吉祥物开关：原生 checkbox 保留键盘与读屏，外面套一层玻璃滑块 */
+.settings-form label.toggle .qg-switch {
+  --qg-width: 54px;
+  --qg-height: 30px;
+  --qg-track: rgba(59, 130, 246, 0.22);
+  --qg-accent: #3b82f6;
+  --qg-rest: #2563eb;
+  flex: none;
+}
+.settings-form label.toggle .qg-switch .qg-bar {
+  box-shadow: inset 0 1px 3px rgba(30, 64, 175, 0.22), inset 0 -1px 2px rgba(255, 255, 255, 0.55);
+}
+.settings-form label.toggle .qg-switch .qg-thumb {
+  background: linear-gradient(145deg, #ffffff 0%, #e8f2ff 100%);
+  outline: 1px solid rgba(255, 255, 255, 0.95);
+  outline-offset: -1px;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.30), 0 1px 1px rgba(37, 99, 235, 0.18);
+}
 .local-steps p { margin: 0 0 4px; }
 .btn.small { padding: 5px 11px; font-size: 12.5px; border-radius: 9px; }
 @media (max-width: 640px) {
   .key-form-grid { grid-template-columns: 1fr; }
   .key-tabs { grid-template-columns: 1fr; }
 }
+
+/* ================================================================
+   全局液态玻璃 · 整体 UI 优化（覆盖全站卡片 / 按钮 / 输入 / 弹窗 / 对话）
+   思路：统一玻璃材质变量 + backdrop-filter 实时模糊 + 白色高光边 + 内阴影，
+   页面底层的海洋光斑透过玻璃被染色和模糊；内容文字保持深蓝高对比。
+   ================================================================ */
+:root {
+  --glass-fill: linear-gradient(145deg, rgba(255, 255, 255, 0.74) 0%, rgba(240, 248, 255, 0.56) 48%, rgba(228, 242, 255, 0.48) 100%);
+  --glass-fill-strong: linear-gradient(145deg, rgba(255, 255, 255, 0.86) 0%, rgba(240, 248, 255, 0.72) 55%, rgba(226, 240, 255, 0.64) 100%);
+  --glass-fill-soft: linear-gradient(160deg, rgba(255, 255, 255, 0.58), rgba(235, 246, 255, 0.38));
+  --glass-edge: rgba(255, 255, 255, 0.86);
+  --glass-line: rgba(148, 197, 255, 0.42);
+  --glass-blur: blur(16px) saturate(165%);
+  --glass-shadow:
+    0 12px 34px rgba(30, 72, 140, 0.12),
+    0 2px 8px rgba(30, 72, 140, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(147, 197, 253, 0.22);
+  --glass-shadow-hover:
+    0 20px 44px rgba(30, 72, 140, 0.16),
+    0 4px 12px rgba(59, 130, 246, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(147, 197, 253, 0.28);
+}
+
+/* 海洋底层光斑加强：让玻璃有可折射的颜色 */
+body {
+  background:
+    radial-gradient(1100px 760px at 82% -8%, rgba(56, 189, 248, 0.26), transparent 62%),
+    radial-gradient(960px 700px at 4% 36%, rgba(99, 102, 241, 0.20), transparent 64%),
+    radial-gradient(900px 680px at 72% 92%, rgba(14, 165, 233, 0.20), transparent 66%),
+    linear-gradient(180deg, #eaf4ff 0%, #f4f9ff 42%, #eef7ff 100%);
+}
+.ocean-bg {
+  background:
+    radial-gradient(520px 420px at 86% 16%, rgba(56, 189, 248, 0.22), transparent 70%),
+    radial-gradient(460px 400px at 12% 74%, rgba(129, 140, 248, 0.22), transparent 72%),
+    radial-gradient(420px 340px at 58% 44%, rgba(125, 211, 252, 0.14), transparent 72%);
+}
+
+.main { max-width: 1180px; }
+.page-head h2 { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85); }
+
+/* ---------- 卡片：全站统一玻璃面板 ---------- */
+.card {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+.card:hover { border-color: rgba(255, 255, 255, 0.95); }
+.card.stat:hover,
+.card.feature:hover,
+.card.doc-card:hover,
+.card.history-item:hover,
+.card.report-card:hover,
+.card.chart-card:hover {
+  box-shadow: var(--glass-shadow-hover);
+  border-color: rgba(255, 255, 255, 0.98);
+}
+.hero {
+  background:
+    radial-gradient(560px 300px at 78% 22%, rgba(147, 197, 253, 0.42), transparent 68%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.76), rgba(222, 240, 255, 0.56) 58%, rgba(228, 226, 255, 0.52));
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--glass-shadow);
+}
+.due-banner {
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0.66), rgba(219, 240, 255, 0.52));
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-color: rgba(255, 255, 255, 0.86);
+  box-shadow: var(--glass-shadow);
+}
+.due-banner:hover { box-shadow: var(--glass-shadow-hover); }
+.result-banner {
+  background:
+    radial-gradient(420px 200px at 88% 0%, rgba(125, 211, 252, 0.34), transparent 70%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(222, 242, 255, 0.52));
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--glass-shadow);
+}
+
+/* ---------- 按钮：玻璃胶囊 ---------- */
+.btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(232, 244, 255, 0.58));
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 4px 12px rgba(30, 72, 140, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(147, 197, 253, 0.25);
+  transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+.btn:hover {
+  color: #1d4ed8;
+  border-color: rgba(255, 255, 255, 1);
+  box-shadow:
+    0 8px 20px rgba(59, 130, 246, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(147, 197, 253, 0.3);
+}
+.btn:active { transform: translateY(0) scale(0.975); }
+.btn.primary {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0) 100%),
+    linear-gradient(135deg, rgba(79, 142, 247, 0.94) 0%, rgba(59, 130, 246, 0.94) 46%, rgba(37, 99, 235, 0.94) 100%);
+  -webkit-backdrop-filter: blur(12px) saturate(165%);
+  backdrop-filter: blur(12px) saturate(165%);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #fff;
+  box-shadow:
+    0 8px 20px rgba(37, 99, 235, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 4px rgba(29, 78, 216, 0.32);
+}
+.btn.primary:hover {
+  color: #fff;
+  filter: brightness(1.06);
+  box-shadow:
+    0 12px 26px rgba(37, 99, 235, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2px 4px rgba(29, 78, 216, 0.32);
+}
+.btn.danger {
+  color: #dc2626;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 236, 240, 0.62));
+  border-color: rgba(255, 255, 255, 0.92);
+}
+.btn.danger:hover { color: #be123c; border-color: rgba(253, 164, 175, 0.85); }
+.btn.ok {
+  color: #059669;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(226, 250, 240, 0.62));
+}
+.btn.ok:hover { color: #047857; border-color: rgba(110, 231, 183, 0.85); }
+.btn:disabled { filter: saturate(0.7); }
+.link { text-underline-offset: 3px; }
+
+/* ---------- 表单：玻璃输入框 ---------- */
+.upload input:not([type="file"]),
+.chat-input textarea,
+.short-input,
+.settings-form input:not([type="checkbox"]):not([type="range"]),
+.quiz-setup select,
+.wrong-setup-row select,
+.doc-select,
+.key-modal input:not([type="checkbox"]),
+.paste-form input,
+.paste-form textarea,
+.key-modal select,
+input[type="text"],
+input[type="password"],
+input[type="number"],
+select,
+textarea {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(236, 246, 255, 0.52));
+  -webkit-backdrop-filter: blur(10px) saturate(145%);
+  backdrop-filter: blur(10px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(147, 197, 253, 0.22),
+    0 2px 6px rgba(30, 72, 140, 0.06);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+.upload input:not([type="file"]):focus,
+.chat-input textarea:focus,
+.short-input:focus,
+.settings-form input:not([type="checkbox"]):not([type="range"]):focus,
+.quiz-setup select:focus,
+.wrong-setup-row select:focus,
+.doc-select:focus,
+.key-modal input:not([type="checkbox"]):focus,
+.paste-form input:focus,
+.paste-form textarea:focus,
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: rgba(96, 165, 250, 0.9);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(240, 249, 255, 0.72));
+  box-shadow:
+    0 0 0 4px rgba(96, 165, 250, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 14px rgba(59, 130, 246, 0.14);
+}
+.file-pick {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(232, 244, 255, 0.42));
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
+  border-color: rgba(147, 197, 253, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.file-pick:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(224, 242, 255, 0.6)); }
+
+/* ---------- 资料库 / 粘贴导入 / 弹窗 ---------- */
+.doc-card { background: var(--glass-fill); }
+.paste-form {
+  background: var(--glass-fill-soft);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px dashed rgba(147, 197, 253, 0.85);
+  box-shadow: var(--glass-shadow);
+}
+.modal-mask {
+  background: rgba(10, 28, 62, 0.36);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
+}
+.key-modal, .doc-modal {
+  background:
+    radial-gradient(520px 260px at 92% -10%, rgba(125, 211, 252, 0.34), transparent 70%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(238, 248, 255, 0.74) 55%, rgba(225, 240, 255, 0.68) 100%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 32px 90px rgba(10, 32, 80, 0.32),
+    0 2px 8px rgba(30, 72, 140, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+.chunk-item {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(238, 247, 255, 0.42));
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 6px rgba(30, 72, 140, 0.05);
+}
+.chunk-item.active {
+  background: linear-gradient(180deg, rgba(232, 244, 255, 0.9), rgba(214, 234, 255, 0.72));
+  border-color: rgba(59, 130, 246, 0.85);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.key-tabs {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.48), rgba(214, 234, 255, 0.34));
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 1px 3px rgba(30, 64, 175, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* ---------- 问答：玻璃对话面板与气泡 ---------- */
+.session-item {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.44), rgba(234, 245, 255, 0.24));
+  border-color: rgba(255, 255, 255, 0.65);
+}
+.session-item:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(224, 242, 255, 0.56)); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.10); }
+.session-item.active {
+  background: linear-gradient(135deg, rgba(219, 234, 254, 0.9), rgba(224, 242, 254, 0.72));
+  border-color: rgba(147, 197, 253, 0.9);
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.chip {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(228, 243, 255, 0.5));
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 8px rgba(30, 72, 140, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.chip:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(219, 234, 254, 0.7));
+  border-color: rgba(147, 197, 253, 0.9);
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.16), inset 0 1px 0 #fff;
+}
+.msg-avatar {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.9), rgba(191, 219, 254, 0.7));
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.18), inset 0 1px 0 #fff;
+}
+.msg-content {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.82), rgba(236, 246, 255, 0.6));
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 6px 18px rgba(30, 72, 140, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.msg.user .msg-content {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.04) 46%, rgba(255, 255, 255, 0) 100%),
+    linear-gradient(135deg, rgba(79, 142, 247, 0.94), rgba(37, 99, 235, 0.94));
+  -webkit-backdrop-filter: blur(12px) saturate(165%);
+  backdrop-filter: blur(12px) saturate(165%);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #fff;
+  box-shadow:
+    0 8px 22px rgba(37, 99, 235, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 5px rgba(29, 78, 216, 0.28);
+}
+.citation {
+  background: linear-gradient(90deg, rgba(238, 247, 255, 0.8), rgba(250, 253, 255, 0.55));
+  border-left-color: rgba(96, 165, 250, 0.85);
+  border-radius: 0 12px 12px 0;
+}
+.chat-input {
+  background: linear-gradient(180deg, rgba(246, 251, 255, 0.62), rgba(255, 255, 255, 0.42));
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border-top-color: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.chat-input textarea {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(238, 247, 255, 0.5));
+  border-radius: 16px;
+}
+.chat-empty-icon {
+  filter: drop-shadow(0 8px 14px rgba(59, 130, 246, 0.28));
+}
+
+/* ---------- 自测 / 错题本 ---------- */
+.history-item {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+.history-item:hover {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.9), rgba(228, 243, 255, 0.68));
+  box-shadow: var(--glass-shadow-hover);
+  border-color: rgba(255, 255, 255, 0.98);
+}
+.question { background: var(--glass-fill); }
+.card.question.right {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(220, 252, 240, 0.58) 58%, rgba(209, 250, 229, 0.48));
+  border-color: rgba(167, 243, 208, 0.9);
+  box-shadow: 0 12px 32px rgba(16, 185, 129, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.card.question.wrong {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(255, 228, 235, 0.56) 58%, rgba(255, 214, 224, 0.46));
+  border-color: rgba(253, 164, 175, 0.9);
+  box-shadow: 0 12px 32px rgba(225, 29, 72, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.q-no, .opt-letter {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.88), rgba(207, 228, 252, 0.72));
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.14), inset 0 1px 0 #fff;
+}
+.option {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.66), rgba(238, 247, 255, 0.42));
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  border-color: rgba(255, 255, 255, 0.86);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 6px rgba(30, 72, 140, 0.05);
+}
+.option:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(224, 242, 255, 0.66));
+  border-color: rgba(147, 197, 253, 0.95);
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.13), inset 0 1px 0 #fff;
+}
+.option.picked {
+  background: linear-gradient(180deg, rgba(232, 244, 255, 0.94), rgba(214, 234, 255, 0.78));
+  border-color: rgba(59, 130, 246, 0.9);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15), inset 0 1px 0 #fff;
+}
+.option.correct {
+  background: linear-gradient(180deg, rgba(236, 253, 245, 0.94), rgba(209, 250, 229, 0.72));
+  border-color: rgba(52, 211, 153, 0.85);
+}
+.option.bad {
+  background: linear-gradient(180deg, rgba(255, 241, 242, 0.94), rgba(254, 226, 226, 0.72));
+  border-color: rgba(252, 165, 165, 0.9);
+}
+.submit-bar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(236, 246, 255, 0.52));
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  backdrop-filter: blur(22px) saturate(175%);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 14px 36px rgba(30, 72, 140, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(147, 197, 253, 0.24);
+}
+
+/* ---------- 学习报告 / 设置 / 本地模型 ---------- */
+.report-card, .chart-card { background: var(--glass-fill); }
+.stat-bar, .doc-row-track, .tag-bar-track {
+  background: linear-gradient(180deg, rgba(226, 240, 253, 0.82), rgba(214, 232, 250, 0.62));
+  box-shadow: inset 0 1px 2px rgba(30, 72, 140, 0.12);
+}
+.hw-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(226, 242, 255, 0.52));
+  border-color: rgba(255, 255, 255, 0.88);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 4px 12px rgba(30, 72, 140, 0.07);
+}
+.local-servers {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(232, 245, 255, 0.42));
+  border-color: rgba(147, 197, 253, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.model-item {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.74), rgba(240, 248, 255, 0.5));
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(30, 72, 140, 0.06);
+}
+.model-item.recommended {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(219, 238, 255, 0.62));
+  border-color: rgba(96, 165, 250, 0.9);
+  box-shadow: 0 8px 22px rgba(59, 130, 246, 0.14), inset 0 1px 0 #fff;
+}
+.tag, .badge {
+  -webkit-backdrop-filter: blur(8px) saturate(150%);
+  backdrop-filter: blur(8px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 4px rgba(30, 72, 140, 0.08);
+}
+.tag.strong { background: linear-gradient(135deg, rgba(79, 142, 247, 0.94), rgba(37, 99, 235, 0.94)); color: #fff; }
+.badge {
+  background: linear-gradient(135deg, rgba(219, 234, 254, 0.86), rgba(224, 231, 255, 0.72));
+  color: #1d4ed8;
+  border-color: rgba(255, 255, 255, 0.8);
+}
+.fish-bubble {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(240, 249, 255, 0.7));
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 22px rgba(30, 72, 140, 0.14), inset 0 1px 0 #fff;
+}
+
+/* ---------- 细节收尾 ---------- */
+::selection { background: rgba(59, 130, 246, 0.24); }
+* { scrollbar-color: rgba(147, 197, 253, 0.8) transparent; }
+.btn .badge, .tag.small { box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .card, .btn, .option, .chip, .history-item, .doc-card, .feature, .stat { transition: none; }
+}
+@media (max-width: 860px) {
+  .card { -webkit-backdrop-filter: blur(12px) saturate(150%); backdrop-filter: blur(12px) saturate(150%); }
+}
+
+/* 错题专项卡：修复标签沿垂直方向继承 flex-basis 造成的大片空白 */
+.quiz-wrong-setup .wrong-setup-row { align-items: flex-end; }
+.quiz-wrong-setup .wrong-setup-row label { flex: 0 0 auto; }
+.quiz-wrong-setup .wrong-setup-row select,
+.quiz-wrong-setup .wrong-setup-row .btn { height: 42px; }
+.quiz-wrong-setup .wrong-setup-row .btn { padding-top: 0; padding-bottom: 0; }

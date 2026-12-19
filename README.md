@@ -37,7 +37,7 @@
 
 ## 二、技术栈
 
-- **前端**：React 18 + Vite 5，纯 CSS 手写界面（海洋蓝主题，顶部导航为悬浮“液态玻璃”胶囊栏：毛玻璃模糊 + 虹彩描边 + 流动高光）；吉祥物采用 Live2D Cubism 4 模型 + PIXI.js 渲染（`pixi-live2d-display`）
+- **前端**：React 18 + Vite 5，纯 CSS 手写界面（海洋蓝主题，**全站液态玻璃**：卡片、按钮、输入框、对话气泡、弹窗、图表卡与顶部悬浮“液态玻璃”胶囊导航统一采用半透明毛玻璃背景 + backdrop-filter 实时模糊 + 白色高光描边 + 内阴影，底层海洋光斑透过玻璃被染色模糊）；导航切换、大模型配置弹窗的云端/本地页签与吉祥物开关接入 [青音液态玻璃 Qyin Liquid Glass 2.0](https://github.com/Qyin24/qyin-liquid-glass)（MIT）的玻璃控件内核（`frontend/public/qyin/`）：选中胶囊随页面切换滑动，按住可拖动换页、松手回弹折返，支持方向键切换；吉祥物采用 Live2D Cubism 4 模型 + PIXI.js 渲染（`pixi-live2d-display`）
 - **后端**：Python 3.12 + FastAPI + Uvicorn
 - **数据存储**：SQLite（本地数据库文件 `data/zhixue.db`，含 FTS5 全文索引）
 - **文件解析**：pypdf（PDF）、python-docx（Word）、python-pptx（PPT）、fpdf2（PDF 学习报告）
@@ -113,6 +113,7 @@ zhixue-xiaozhu/
 ├─ tests/                    后端自动化测试（pytest，23 个用例）
 ├─ frontend/                 前端（React + Vite）
 │  ├─ public/live2d/         鲸鱼娘 Live2D 模型（model/）+ 运行时库（vendor/）
+│  ├─ public/qyin/           青音液态玻璃控件源码（glass.css / core.js / tabs.js / track.js / switch.js）
 │  ├─ public/mascot-fallback.png  静态鲸鱼娘备用立绘
 │  ├─ public/favicon.png     页面图标
 │  ├─ src/App.jsx            页面框架、导航、全局大肥鱼状态、首次 Key 弹窗与页面联动
@@ -122,6 +123,7 @@ zhixue-xiaozhu/
 │  ├─ src/test/              前端测试（Vitest + Testing Library）
 │  └─ dist/                  已构建的静态页面与 live2d 资源（由后端托管）
 ├─ third_party/dsh-whale-girl-live2d/  第三方模型来源的 LICENSE / NOTICE / PROVENANCE 存档
+├─ third_party/qyin-liquid-glass/  青音液态玻璃的 MIT 许可与来源说明
 ├─ docs/screenshots/         运行截图
 └─ data/zhixue.db            运行后自动生成的数据库文件
 ```
@@ -213,3 +215,4 @@ npm test
 - 模型与整合代码取自开源项目 [Andersen216/dsh-whale-girl-live2d](https://github.com/Andersen216/dsh-whale-girl-live2d)：项目代码 MIT（© Andersen216），`assets/model/**` 美术素材为 CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享），本项目仅用于课程学习与非商业演示，并保留原作者署名。许可全文与来源说明存档于 `third_party/dsh-whale-girl-live2d/`。
 - **静态备用立绘**（`mascot-fallback.png`）与**应用图标**（`智学小助.ico`、`favicon.png`，取自 Live2D 模型自带 icon）来自同一鲸鱼娘开源素材体系，仅用于非商业课程演示。
 - **运行时库**：Live2D Cubism Core for Web（Live2D Inc.，遵循 Live2D Proprietary Software License）、PIXI.js 6.5.10（MIT）、pixi-live2d-display 0.4.0（MIT），随 `frontend/public/live2d/vendor/` 一并分发。
+- **液态玻璃控件**：顶部导航、配置弹窗页签与吉祥物开关使用 [Qyin24/qyin-liquid-glass](https://github.com/Qyin24/qyin-liquid-glass) 2.0 的 `glass.css`、`core.js`、`tabs.js`、`track.js`、`switch.js`（MIT，© 2026 Qyin24），原样存放于 `frontend/public/qyin/`；许可全文与说明存档于 `third_party/qyin-liquid-glass/`。本项目未引入其 WebGL 折射模块（`optics.js`），使用其 CSS 分层玻璃与按压/回弹/拖动手感，并叠加自己的海洋蓝配色。

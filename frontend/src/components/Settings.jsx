@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
 import LocalModelPanel from './LocalModelPanel.jsx'
 
@@ -11,6 +11,8 @@ function stamp() {
 }
 
 export default function Settings({ notify, onDataChange, mascotOn = true, onToggleMascot }) {
+  const mascotRef = useRef(null)
+  const mascotGlassRef = useRef(null)
   const [info, setInfo] = useState(null)
   const [baseUrl, setBaseUrl] = useState('')
   const [model, setModel] = useState('')
@@ -19,6 +21,18 @@ export default function Settings({ notify, onDataChange, mascotOn = true, onTogg
   const [message, setMessage] = useState('')
   const [dataBusy, setDataBusy] = useState('')
   const [showLocal, setShowLocal] = useState(false)
+
+  useEffect(() => {
+    const glass = window.QyinGlass
+    if (!glass || !mascotRef.current) return undefined
+    const handle = glass.switch(mascotRef.current, { reflection: 'soft' })
+    mascotGlassRef.current = handle
+    return () => { handle.destroy(); mascotGlassRef.current = null }
+  }, [])
+
+  useEffect(() => {
+    mascotGlassRef.current?.sync()
+  }, [mascotOn])
 
   function useLocalModel(url, name) {
     setBaseUrl(url)
@@ -175,7 +189,7 @@ export default function Settings({ notify, onDataChange, mascotOn = true, onTogg
       <div className="card settings-form">
         <h3>🐋 吉祥物</h3>
         <label className="toggle">
-          <input type="checkbox" checked={mascotOn} onChange={(e) => onToggleMascot?.(e.target.checked)} />
+          <input ref={mascotRef} type="checkbox" checked={mascotOn} onChange={(e) => onToggleMascot?.(e.target.checked)} />
           <span>显示鲸鱼娘吉祥物（首页立绘与右下角悬浮形象）</span>
         </label>
         <p className="hint">关闭后只隐藏演示用的 Live2D 形象，不影响任何学习功能；下次打开仍会记住你的选择。</p>

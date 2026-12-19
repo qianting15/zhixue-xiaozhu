@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
 import LocalModelPanel from './LocalModelPanel.jsx'
 
@@ -13,6 +13,7 @@ export default function KeyModal({ onDone, onSkip, notify }) {
   const [apiKey, setApiKey] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const tabsRef = useRef(null)
 
   useEffect(() => {
     api.settings().then((s) => {
@@ -20,6 +21,13 @@ export default function KeyModal({ onDone, onSkip, notify }) {
       if (s.llm_model) setModel(s.llm_model)
       if (s.is_local) setMode('local')
     }).catch(() => { /* 离线时使用默认地址 */ })
+  }, [])
+
+  useEffect(() => {
+    const glass = window.QyinGlass
+    if (!glass || !tabsRef.current) return undefined
+    const handle = glass.tabs(tabsRef.current, { keyboard: true, accent: '#ffffff' })
+    return () => handle.destroy()
   }, [])
 
   function switchMode(next) {
@@ -76,7 +84,7 @@ export default function KeyModal({ onDone, onSkip, notify }) {
           </div>
         </div>
 
-        <div className="key-tabs" role="tablist">
+        <div className="key-tabs" ref={tabsRef} role="tablist">
           <button type="button" role="tab" aria-selected={mode === 'cloud'} className={mode === 'cloud' ? 'active' : ''} onClick={() => switchMode('cloud')}>
             ☁️ 云端 API Key
           </button>

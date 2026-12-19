@@ -27,6 +27,7 @@ const MASCOT_PREF = 'zhixue_mascot'
 
 export default function App() {
   const [tab, setTab] = useState('home')
+  const navRef = useRef(null)
   const [health, setHealth] = useState(null)
   const [stats, setStats] = useState({ documents: 0, chunks: 0, sessions: 0, attempts: 0, accuracy: 0, wrong_open: 0, due_wrong: 0 })
   const [docs, setDocs] = useState([])
@@ -80,6 +81,22 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [tab])
+
+  /* 顶部导航的液态玻璃胶囊：拖动换页、按压回弹、松手折返（Qyin Liquid Glass） */
+  useEffect(() => {
+    const glass = window.QyinGlass
+    if (!glass || !navRef.current) return undefined
+    const handle = glass.tabs(navRef.current, { keyboard: true, accent: '#ffffff' })
+    const refresh = () => glass.refresh()
+    const timers = [setTimeout(refresh, 120), setTimeout(refresh, 600), setTimeout(refresh, 1500)]
+    document.fonts?.ready.then(refresh).catch(() => {})
+    window.addEventListener('load', refresh)
+    return () => {
+      timers.forEach(clearTimeout)
+      window.removeEventListener('load', refresh)
+      handle.destroy()
+    }
+  }, [])
 
   /* 进入界面时优先弹出 API Key 配置引导（本窗口内选择跳过或保存后不再打扰） */
   useEffect(() => {
@@ -143,9 +160,15 @@ export default function App() {
             <div className="brand-sub">AI 课程学习助手 · 鲸鱼娘大肥鱼陪你学</div>
           </div>
         </div>
-        <nav className="nav">
+        <nav className="nav" ref={navRef} role="tablist" aria-label="主导航">
           {NAV.map((n) => (
-            <button key={n.key} className={tab === n.key ? 'active' : ''} onClick={() => setTab(n.key)}>
+            <button
+              key={n.key}
+              role="tab"
+              aria-selected={tab === n.key}
+              className={tab === n.key ? 'active' : ''}
+              onClick={() => setTab(n.key)}
+            >
               <span>{n.icon}</span>
               {n.label}
             </button>
