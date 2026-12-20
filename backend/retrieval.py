@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-"""中文全文检索：CJK 二元切分 + FTS5 BM25。"""
+"""中文混合检索：CJK 二元切分 + FTS5 BM25 + 轻量本地向量余弦相似度。"""
+import hashlib
+import math
 import re
 import sqlite3
 
@@ -40,13 +42,34 @@ def index_chunk_tokens(text: str) -> str:
     return " ".join(tokenize(text))
 
 
+_VEC_DIM = 192
+
+
+def _embed_tokens(tokens: list[str]) -> list[float]:
+    """把检索词哈希到固定维度并做 L2 归一化（无需额外模型/依赖的轻量向量）。"""
+    vec = [0.0] * _VEC_DIM
+    for tok in tokens:
+        digest = hashlib.blake2b(tok.encode("utf-8"), digest_size=4).digest()
+        h = int.from_bytes(digest, "big")
+        sign = 1.0 if (h & 1) else -1.0
+        vec[(h >> 1) % _VEC_DIM] += sign
+    norm = math.sqrt(sum(v * v for v in vec))
+    if norm:
+        vec = [v / norm for v in vec]
+    return vec
+
+
+def _cosine(a: list[float], b: list[float]) -> float:
+    return sum(x * y for x, y in zip(a, b))
+
+
 def search(conn: sqlite3.Connection, question: str, k: int = 5) -> list[dict]:
-    """按 BM25 返回最相关的 k 个片段（score 越小越相关）。"""
+    """BM25 与本地哈希向量加权的混合检索，返回最相关的 k 个片段（score 越大越相关）。"""
     qs = query_tokens(question)
     if not qs:
         return []
     match_expr = " OR ".join('"%s"' % t.replace('"', '""') for t in qs)
-    rows = conn.execute(
+    fts_rows = conn.execute(
         """
         SELECT c.id AS chunk_id, c.document_id, c.seq, c.text,
                d.title AS doc_title, d.course AS course,
@@ -56,12 +79,40 @@ def search(conn: sqlite3.Connection, question: str, k: int = 5) -> list[dict]:
         JOIN documents d ON d.id = c.document_id
         WHERE chunks_fts MATCH ?
         ORDER BY score
-        LIMIT ?
+        LIMIT 50
         """,
-        (match_expr, k),
+        (match_expr,),
     ).fetchall()
+    fts_info: dict[int, dict] = {}
+    for r in fts_rows:
+        raw = abs(float(r["score"] or 0.0))
+        fts_info[r["chunk_id"]] = {
+            "row": r,
+            "bm25": raw / (raw + 1.0),
+        }
+
+    qvec = _embed_tokens(qs)
+    vec_scores: dict[int, float] = {}
+    rows_all = conn.execute(
+        "SELECT c.id AS chunk_id, c.document_id, c.seq, c.text, d.title AS doc_title, d.course AS course "
+        "FROM chunks c JOIN documents d ON d.id = c.document_id"
+    ).fetchall()
+    for r in rows_all:
+        cos = _cosine(qvec, _embed_tokens(tokenize(r["text"])))
+        if cos > 0.08:
+            vec_scores[r["chunk_id"]] = cos
+
+    candidates = set(fts_info) | set(vec_scores)
+    scored = []
+    for cid in candidates:
+        row = fts_info[cid]["row"] if cid in fts_info else next(r for r in rows_all if r["chunk_id"] == cid)
+        bm25_norm = fts_info[cid]["bm25"] if cid in fts_info else 0.0
+        cos = vec_scores.get(cid, 0.0)
+        combined = 0.62 * bm25_norm + 0.38 * cos
+        scored.append((combined, cid, row, bm25_norm, cos))
+    scored.sort(key=lambda item: (-item[0], item[1]))
     results = []
-    for i, r in enumerate(rows, start=1):
+    for i, (combined, _cid, r, bm25_norm, cos) in enumerate(scored[:k], start=1):
         results.append({
             "n": i,
             "chunk_id": r["chunk_id"],
@@ -70,6 +121,9 @@ def search(conn: sqlite3.Connection, question: str, k: int = 5) -> list[dict]:
             "course": r["course"] or "",
             "seq": r["seq"],
             "text": r["text"],
-            "score": round(float(r["score"]), 4),
+            "score": round(combined, 4),
+            "bm25": round(bm25_norm, 4),
+            "vector": round(cos, 4),
+            "method": "hybrid",
         })
     return results

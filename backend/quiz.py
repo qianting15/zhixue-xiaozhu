@@ -159,7 +159,9 @@ def template_questions(conn: sqlite3.Connection, document_id: int, count: int) -
     # 1) 模板选择题：至少 4 条定义才能凑齐正确项 + 3 个干扰项
     if len(defs) >= 4:
         choice_n = max(1, count // 2) if count >= 2 else 0
-        choice_n = min(choice_n, len(defs))
+        # 为填空题/简答题留出至少 2 条定义，避免全被选择题占用
+        reserve = 2 if count >= 4 else 0
+        choice_n = min(choice_n, max(1, len(defs) - reserve))
         for d in defs[:choice_n]:
             correct = d["pred"]
             others: list[str] = []
@@ -191,6 +193,23 @@ def template_questions(conn: sqlite3.Connection, document_id: int, count: int) -
                 "knowledge_tag": d["term"],
             })
             used_terms.add(d["term"])
+    # 1.5) 填空题（Cloze）：把定义句里的术语挖空，自动判分
+    cloze_n = min(max(0, count // 4), max(0, len(defs) - len(used_terms) - 1))
+    for d in defs:
+        if cloze_n <= 0 or len(questions) >= count:
+            break
+        if d["term"] in used_terms or d["term"] not in d["sentence"]:
+            continue
+        used_terms.add(d["term"])
+        cloze_n -= 1
+        questions.append({
+            "type": "cloze",
+            "stem": f"填空：{d['sentence'].replace(d['term'], '____', 1)}",
+            "options": [],
+            "answer": d["term"],
+            "explanation": f"资料原文：{d['sentence']}。",
+            "knowledge_tag": d["term"],
+        })
     # 2) 简答题：优先使用未出选择题的定义
     for d in defs:
         if len(questions) >= count:
@@ -348,6 +367,11 @@ def grade_attempt(conn: sqlite3.Connection, question_id: int, user_answer: str =
     answer = r["answer"]
     if r["type"] == "choice":
         is_correct = str(user_answer or "").strip().upper()[:1] == answer.strip().upper()[:1]
+    elif r["type"] == "cloze":
+        if self_correct is not None:
+            is_correct = bool(self_correct)
+        else:
+            is_correct = bool(_norm(user_answer)) and _norm(user_answer) == _norm(answer)
     else:
         if self_correct is not None:
             is_correct = bool(self_correct)
@@ -466,6 +490,37 @@ def stats(conn: sqlite3.Connection) -> dict:
         by_doc.append({"document_id": r["document_id"], "title": r["title"], "total": t,
                        "correct": c, "accuracy": round(c / t * 100, 1) if t else 0.0})
 
+    heatmap = []
+    for i in range(83, -1, -1):
+        d = (today - timedelta(days=i)).isoformat()
+        r = by_day.get(d)
+        heatmap.append({"date": d, "total": r["total"] if r else 0, "correct": (r["correct"] or 0) if r else 0})
+    streak_days = 0
+    for i in range(0, 400):
+        d = (today - timedelta(days=i)).isoformat()
+        r = by_day.get(d)
+        if r and r["total"]:
+            streak_days += 1
+        else:
+            break
+    tag_rows2 = conn.execute(
+        "SELECT COALESCE(NULLIF(TRIM(q.knowledge_tag), ''), '未标注') AS tag, COUNT(a.id) AS total, "
+        "COALESCE(SUM(a.is_correct), 0) AS correct FROM attempts a JOIN questions q ON q.id = a.question_id "
+        "GROUP BY tag ORDER BY total DESC, tag"
+    ).fetchall()
+    tag_accuracy = []
+    for r in tag_rows2:
+        t = r["total"] or 0
+        c = r["correct"] or 0
+        tag_accuracy.append({"tag": r["tag"], "total": t, "correct": c,
+                             "accuracy": round(c / t * 100, 1) if t else 0.0})
+    goal_row = conn.execute("SELECT value FROM settings WHERE key = 'daily_goal'").fetchone()
+    try:
+        daily_goal = max(1, min(200, int(goal_row["value"]))) if goal_row else 20
+    except (TypeError, ValueError):
+        daily_goal = 20
+    today_row = by_day.get(today.isoformat())
+
     return {
         "documents": one("SELECT COUNT(*) FROM documents"),
         "chunks": one("SELECT COUNT(*) FROM chunks"),
@@ -480,4 +535,45 @@ def stats(conn: sqlite3.Connection) -> dict:
         "trend": trend,
         "wrong_tags": [{"tag": r["tag"], "count": r["c"]} for r in tag_rows],
         "by_doc": by_doc,
+        "heatmap": heatmap,
+        "tag_accuracy": tag_accuracy,
+        "daily_goal": daily_goal,
+        "today_attempts": today_row["total"] if today_row else 0,
+        "streak_days": streak_days,
     }
+
+
+def set_daily_goal(conn: sqlite3.Connection, goal: int) -> int:
+    goal = max(1, min(200, int(goal)))
+    conn.execute("INSERT INTO settings(key,value) VALUES('daily_goal',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                 (str(goal),))
+    conn.commit()
+    return goal
+
+
+def flashcards(conn: sqlite3.Connection, document_id: int | None = None, limit: int = 200) -> list[dict]:
+    """从资料的定义句中提取闪卡（正面：术语，背面：定义 + 原句）。"""
+    if document_id:
+        docs = conn.execute("SELECT id, title FROM documents WHERE id = ?", (document_id,)).fetchall()
+    else:
+        docs = conn.execute("SELECT id, title FROM documents ORDER BY id").fetchall()
+    cards = []
+    for d in docs:
+        for item in _extract_definitions(conn, d["id"]):
+            cards.append({"term": item["term"], "definition": item["pred"], "sentence": item["sentence"],
+                          "document_id": d["id"], "doc_title": d["title"]})
+            if len(cards) >= limit:
+                return cards
+    return cards
+
+
+def flashcards_csv(conn: sqlite3.Connection, document_id: int | None = None) -> str:
+    """导出 Anki 可直接导入的 CSV 闪卡（Front, Back, Tags）。"""
+    import csv
+    import io
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Front", "Back", "Tags"])
+    for card in flashcards(conn, document_id):
+        w.writerow([card["term"], card["definition"], card["doc_title"]])
+    return "\ufeff" + buf.getvalue()

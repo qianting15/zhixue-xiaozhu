@@ -96,6 +96,80 @@ def answer(conn: sqlite3.Connection, question: str, session_id: int | None = Non
             "rewritten_query": rewritten}
 
 
+def stream_answer(conn: sqlite3.Connection, question: str, session_id: int | None = None):
+    """流式问答：依次产出 meta → delta… → done 事件；大模型不可用时降级为检索片段。"""
+    question = (question or "").strip()
+    if not question:
+        raise ValueError("问题不能为空")
+    cfg = llm.get_settings(conn)
+    rewritten = ""
+    if llm.is_configured(cfg):
+        rewritten = rewrite_query(cfg, question)
+    citations = retrieval.search(conn, f"{question} {rewritten}".strip() if rewritten else question, k=5)
+    if not citations and rewritten:
+        citations = retrieval.search(conn, question, k=5)
+    sid = ensure_session(conn, session_id, question)
+    conn.execute("INSERT INTO qa_messages(session_id, role, content, citations_json, mode, created_at) VALUES (?,?,?,?,?,?)",
+                 (sid, "user", question, "[]", "", now()))
+    conn.commit()
+    configured = llm.is_configured(cfg)
+    yield {"type": "meta", "session_id": sid, "citations": citations, "rewritten_query": rewritten,
+           "mode": "llm" if (citations and configured) else "retrieval"}
+    parts: list[str] = []
+    mode = "retrieval"
+    saved = False
+
+    def save(text: str, msg_mode: str) -> None:
+        nonlocal saved
+        if saved:
+            return
+        saved = True
+        conn.execute("INSERT INTO qa_messages(session_id, role, content, citations_json, mode, created_at) VALUES (?,?,?,?,?,?)",
+                     (sid, "assistant", text, json.dumps(citations, ensure_ascii=False), msg_mode, now()))
+        conn.commit()
+
+    try:
+        if citations and configured:
+            messages = [
+                {"role": "system", "content": SYSTEM_PROMPT.format(context=build_context(citations))},
+                {"role": "user", "content": question},
+            ]
+            try:
+                for piece in llm.chat_stream(cfg, messages, temperature=0.2, max_tokens=1200):
+                    if not piece:
+                        continue
+                    parts.append(piece)
+                    yield {"type": "delta", "text": piece}
+                text = "".join(parts).strip()
+                if text:
+                    mode = "llm"
+                else:
+                    text = degraded_answer(citations)
+                    parts.append(text)
+                    yield {"type": "delta", "text": text}
+            except llm.LLMError as e:
+                prefix = f"（大模型调用失败：{e}）\n\n"
+                text = prefix + degraded_answer(citations)
+                parts.append(text)
+                yield {"type": "delta", "text": text}
+        elif citations:
+            text = degraded_answer(citations)
+            parts.append(text)
+            yield {"type": "delta", "text": text}
+        else:
+            text = "资料库中没有找到与这个问题相关的内容。请先上传相关课程资料，或换一种问法。"
+            parts.append(text)
+            yield {"type": "delta", "text": text}
+        final_text = "".join(parts).strip()
+        save(final_text, mode)
+        yield {"type": "done", "session_id": sid, "mode": mode, "citations": citations,
+               "answer": final_text, "rewritten_query": rewritten}
+    finally:
+        if not saved:
+            # 客户端中途停止/断开时，也把已生成的部分存进会话历史
+            save("".join(parts).strip() or "（已停止生成）", mode)
+
+
 def list_sessions(conn: sqlite3.Connection) -> list[dict]:
     rows = conn.execute(
         "SELECT s.id, s.title, s.created_at, (SELECT COUNT(*) FROM qa_messages m WHERE m.session_id = s.id) AS msg_count "

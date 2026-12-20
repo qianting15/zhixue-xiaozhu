@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -62,6 +63,12 @@ class TextDocIn(BaseModel):
     content: str
 
 
+class UrlDocIn(BaseModel):
+    url: str
+    title: str = ""
+    course: str = ""
+
+
 class AttemptIn(BaseModel):
     question_id: int
     user_answer: str = ""
@@ -72,6 +79,10 @@ class SettingsIn(BaseModel):
     llm_base_url: str | None = None
     llm_model: str | None = None
     llm_api_key: str | None = None
+
+
+class DailyGoalIn(BaseModel):
+    goal: int = 20
 
 
 # ---------------- 基础 ----------------
@@ -142,12 +153,21 @@ def documents_add_text(body: TextDocIn, conn=DB):
         raise HTTPException(400, str(e))
 
 
+@app.post("/api/documents/url")
+def documents_add_url(body: UrlDocIn, conn=DB):
+    try:
+        return documents.add_url_document(conn, body.url, title=body.title, course=body.course)
+    except documents.DocumentError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.get("/api/documents/{doc_id}")
 def documents_get(doc_id: int, conn=DB):
     doc = documents.get_document(conn, doc_id)
     if not doc:
         raise HTTPException(404, "资料不存在")
-    return {"document": doc, "chunks": documents.get_document_chunks(conn, doc_id)}
+    return {"document": doc, "chunks": documents.get_document_chunks(conn, doc_id),
+            "toc": documents.document_toc(conn, doc_id)}
 
 
 @app.post("/api/documents/{doc_id}/reindex")
@@ -168,6 +188,24 @@ def qa_ask(body: QAIn, conn=DB):
         return qa.answer(conn, body.question, body.session_id)
     except ValueError as e:
         raise HTTPException(400, str(e))
+
+
+@app.post("/api/qa/stream")
+def qa_ask_stream(body: QAIn, conn=DB):
+    if not (body.question or "").strip():
+        raise HTTPException(400, "问题不能为空")
+
+    def gen():
+        try:
+            for ev in qa.stream_answer(conn, body.question, body.session_id):
+                yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
+        except ValueError as e:
+            yield f"data: {json.dumps({'type': 'error', 'message': str(e)}, ensure_ascii=False)}\n\n"
+        except Exception as e:  # noqa: BLE001
+            yield f"data: {json.dumps({'type': 'error', 'message': f'生成回答时出错：{e}'}, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @app.get("/api/sessions")
@@ -229,6 +267,25 @@ def attempts_create(body: AttemptIn, conn=DB):
 @app.get("/api/wrong-questions")
 def wrong_list(conn=DB):
     return {"items": quiz.list_wrong_questions(conn)}
+
+
+# ---------------- 闪卡 / 每日目标 ----------------
+@app.get("/api/flashcards")
+def flashcards_list(document_id: int | None = None, conn=DB):
+    return {"items": quiz.flashcards(conn, document_id)}
+
+
+@app.get("/api/flashcards/export")
+def flashcards_export(document_id: int | None = None, conn=DB):
+    csv_text = quiz.flashcards_csv(conn, document_id)
+    filename = "鲸音学园-闪卡-Anki.csv"
+    return Response(content=csv_text.encode("utf-8"), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"})
+
+
+@app.put("/api/daily-goal")
+def daily_goal_set(body: DailyGoalIn, conn=DB):
+    return {"daily_goal": quiz.set_daily_goal(conn, body.goal)}
 
 
 # ---------------- 复习提纲导出 ----------------

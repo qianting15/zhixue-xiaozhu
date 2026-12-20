@@ -12,6 +12,10 @@ export default function Docs({ docs, refresh, notify, focus, onFocusDone }) {
   const [pasteTitle, setPasteTitle] = useState('')
   const [pasteCourse, setPasteCourse] = useState('')
   const [pasteText, setPasteText] = useState('')
+  const [urlOpen, setUrlOpen] = useState(false)
+  const [url, setUrl] = useState('')
+  const [urlTitle, setUrlTitle] = useState('')
+  const [urlCourse, setUrlCourse] = useState('')
   const [detail, setDetail] = useState(null)
   const [highlight, setHighlight] = useState(null)
   const inputRef = useRef(null)
@@ -84,6 +88,28 @@ export default function Docs({ docs, refresh, notify, focus, onFocusDone }) {
     }
   }
 
+  async function importUrl(e) {
+    e?.preventDefault()
+    if (!/^https?:\/\//i.test(url.trim())) return setError('请输入以 http:// 或 https:// 开头的网页地址')
+    setBusy(true)
+    setError('')
+    notify('thinking', '大肥鱼正在读取这个网页…')
+    try {
+      const doc = await api.importUrl(url.trim(), urlTitle.trim(), urlCourse.trim())
+      await refresh()
+      notify('happy', `已导入网页《${doc.title}》，整理出 ${doc.chunk_count} 个知识片段`)
+      setUrl('')
+      setUrlTitle('')
+      setUrlCourse('')
+      setUrlOpen(false)
+    } catch (err) {
+      setError(err.message)
+      notify('oops', '这个网页没能读取成功…')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function remove(doc) {
     if (!window.confirm(`确定删除《${doc.title}》吗？其知识片段与对应自测卷也会一起删除。`)) return
     try {
@@ -128,6 +154,11 @@ export default function Docs({ docs, refresh, notify, focus, onFocusDone }) {
     }
   }
 
+  function jumpToChunk(seq) {
+    setHighlight(seq)
+    document.getElementById(`chunk-${seq}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
   /* 从问答引用跳转过来：自动打开对应资料并定位到片段 */
   useEffect(() => {
     if (!focus) return
@@ -142,13 +173,28 @@ export default function Docs({ docs, refresh, notify, focus, onFocusDone }) {
       <div className="page-head">
         <div>
           <h2>📚 资料库</h2>
-          <p className="muted">支持 PDF、Word(.docx)、PPT(.pptx)、TXT、Markdown，单个文件不超过 20MB；可一次选择多个文件批量上传。</p>
+          <p className="muted">支持 PDF、Word(.docx)、PPT(.pptx)、Excel(.xlsx)、TXT、Markdown、图片，以及网页链接导入；单个文件不超过 20MB，可一次选择多个文件批量上传。</p>
         </div>
         <div className="head-actions">
+          <button className="btn" onClick={() => setUrlOpen((v) => !v)}>{urlOpen ? '收起链接导入' : '🔗 网页链接导入'}</button>
           <button className="btn" onClick={() => setPasteOpen((v) => !v)}>{pasteOpen ? '收起文本导入' : '✏️ 粘贴文本导入'}</button>
           <button className="btn" onClick={loadSamples} disabled={busy}>✨ 加载示例资料</button>
         </div>
       </div>
+
+      {urlOpen && (
+        <form className="card paste-form" onSubmit={importUrl}>
+          <div className="paste-row">
+            <input placeholder="网页地址（必填，http:// 或 https://）" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <input placeholder="标题（可选，默认用网页标题）" value={urlTitle} onChange={(e) => setUrlTitle(e.target.value)} />
+            <input placeholder="课程（可选）" value={urlCourse} onChange={(e) => setUrlCourse(e.target.value)} />
+          </div>
+          <div className="paste-foot">
+            <span className="hint">系统会抓取网页正文（不含脚本与样式），自动切块并建立检索索引；需要登录或纯前端渲染的页面可能无法提取正文。</span>
+            <button className="btn primary" type="submit" disabled={busy}>{busy ? '读取中…' : '抓取网页并建立索引'}</button>
+          </div>
+        </form>
+      )}
 
       {pasteOpen && (
         <form className="card paste-form" onSubmit={importPaste}>
@@ -176,7 +222,7 @@ export default function Docs({ docs, refresh, notify, focus, onFocusDone }) {
               ref={inputRef}
               type="file"
               multiple
-              accept=".pdf,.docx,.pptx,.txt,.md,.markdown"
+              accept=".pdf,.docx,.pptx,.xlsx,.txt,.md,.markdown,.png,.jpg,.jpeg"
               onChange={(e) => setFiles(Array.from(e.target.files || []))}
             />
             <span>{files.length ? `📄 已选 ${files.length} 个文件：${files.map((f) => f.name).join('、')}` : '📂 点击或拖拽一个/多个文件到这里'}</span>
@@ -185,7 +231,7 @@ export default function Docs({ docs, refresh, notify, focus, onFocusDone }) {
           <input placeholder="课程（可选，如：人工智能导论）" value={course} onChange={(e) => setCourse(e.target.value)} />
           <button className="btn primary" type="submit" disabled={busy || !files.length}>{busy ? '处理中…' : files.length > 1 ? `上传 ${files.length} 个文件` : '上传并建立索引'}</button>
         </div>
-        <p className="hint">提示：扫描版（图片型）PDF 目前暂不支持 OCR，请先用其他工具转成文字版；同名或内容相同的资料会自动去重。</p>
+        <p className="hint">提示：图片与扫描版 PDF 需要安装可选的 OCR 组件（rapidocr_onnxruntime，扫描 PDF 另需 pymupdf）后才能识别；同名或内容相同的资料会自动去重。</p>
         {error && <div className="error">{error}</div>}
       </form>
 
@@ -223,6 +269,17 @@ export default function Docs({ docs, refresh, notify, focus, onFocusDone }) {
               </div>
               <button className="btn small" onClick={() => { setDetail(null); setHighlight(null) }}>关闭</button>
             </div>
+            {detail.toc && detail.toc.length > 0 && (
+              <div className="doc-toc" aria-label="资料目录">
+                <span className="doc-toc-label">目录</span>
+                {detail.toc.map((item) => (
+                  <button key={item.seq} className={`toc-item ${highlight === item.seq ? 'active' : ''}`}
+                    onClick={() => jumpToChunk(item.seq)} title={item.title}>
+                    {item.title}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="chunk-list">
               {detail.chunks.map((c) => (
                 <div key={c.seq} id={`chunk-${c.seq}`} className={`chunk-item ${highlight === c.seq ? 'active' : ''}`}>

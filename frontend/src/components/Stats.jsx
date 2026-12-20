@@ -26,11 +26,14 @@ export default function Stats({ docs, notify }) {
   const [docId, setDocId] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+  const [goalInput, setGoalInput] = useState('')
 
   async function reload() {
     setError('')
     try {
-      setStats(await api.stats())
+      const data = await api.stats()
+      setStats(data)
+      setGoalInput((v) => (v === '' ? String(data.daily_goal ?? 20) : v))
     } catch (e) {
       setError(e.message)
     }
@@ -75,6 +78,22 @@ export default function Stats({ docs, notify }) {
     }
   }
 
+  async function saveGoal() {
+    const goal = Number(goalInput)
+    if (!Number.isInteger(goal) || goal < 1 || goal > 200) {
+      notify('oops', '每日目标请填 1 到 200 之间的整数哦')
+      return
+    }
+    setError('')
+    try {
+      await api.saveDailyGoal(goal)
+      notify('happy', `每日目标已设为 ${goal} 题，加油！`)
+      await reload()
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
   return (
     <div className="page">
       <div className="page-head">
@@ -102,6 +121,22 @@ export default function Stats({ docs, notify }) {
             <Stat label="今日待复习" value={stats.due_wrong || 0} unit="题" accent={(stats.due_wrong || 0) > 0} />
           </section>
 
+          <section className="card chart-card report-card goal-card">
+            <div className="goal-head">
+              <h3>每日目标</h3>
+              <span className="muted small">
+                今日已答 {stats.today_attempts ?? 0} / {stats.daily_goal ?? 20} 题 · 已连续学习 {stats.streak_days ?? 0} 天
+              </span>
+            </div>
+            <div className="goal-row">
+              <div className="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax={stats.daily_goal ?? 20} aria-valuenow={Math.min(stats.today_attempts ?? 0, stats.daily_goal ?? 20)}>
+                <div className="goal-bar-fill" style={{ width: `${Math.min(100, ((stats.today_attempts ?? 0) / Math.max(1, stats.daily_goal ?? 20)) * 100)}%` }} />
+              </div>
+              <input className="goal-input" type="number" min="1" max="200" value={goalInput} onChange={(e) => setGoalInput(e.target.value)} aria-label="每日答题目标" />
+              <button className="btn small" onClick={saveGoal}>保存目标</button>
+            </div>
+          </section>
+
           <section className="chart-grid">
             <div className="card chart-card">
               <h3>答题正确率</h3>
@@ -126,6 +161,18 @@ export default function Stats({ docs, notify }) {
           <section className="card chart-card report-card">
             <h3>按资料学习情况</h3>
             <DocTable items={stats.by_doc || []} />
+          </section>
+
+          <section className="card chart-card report-card">
+            <h3>学习日历 · 近 12 周</h3>
+            <Heatmap data={stats.heatmap || []} />
+            <p className="muted small">颜色越深代表当天答题越多、正确率越高；悬停方格可查看日期与题数。</p>
+          </section>
+
+          <section className="card chart-card report-card">
+            <h3>知识点掌握雷达</h3>
+            <RadarChart items={(stats.tag_accuracy || []).filter((i) => i.total > 0)} />
+            <p className="muted small">越靠近外圈说明该知识点正确率越高；建议优先复习靠内、题数较多的知识点。</p>
           </section>
 
           <section className="card chart-card report-card">
@@ -287,5 +334,73 @@ function TagBars({ items }) {
         </div>
       ))}
     </div>
+  )
+}
+
+function Heatmap({ data }) {
+  if (!data || !data.length) return <div className="small-empty">还没有学习日历数据，做几道题就会点亮格子啦。</div>
+  const max = Math.max(1, ...data.map((d) => d.total))
+  const weeks = Math.ceil(data.length / 7)
+  return (
+    <div className="heatmap" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }} role="img" aria-label="近 12 周学习日历热力图">
+      {data.map((d) => {
+        const level = d.total === 0 ? 0 : Math.min(4, Math.ceil((d.total / max) * 4))
+        const title = `${d.date}：答题 ${d.total} 次，答对 ${d.correct} 次`
+        return <div key={d.date} className={`heat-cell lvl-${level}`} title={title}><span className="sr-only">{title}</span></div>
+      })}
+    </div>
+  )
+}
+
+function RadarChart({ items }) {
+  if (!items || !items.length) return <div className="small-empty">还没有知识点答题记录，去「在线自测」做一套题吧。</div>
+  const rows = items.slice(0, 6)
+  if (rows.length < 3) {
+    return (
+      <div className="radar-fallback">
+        <p className="muted small">答题涉及的知识点还不够 3 个，先用条形看一下当前掌握情况：</p>
+        {rows.map((it) => (
+          <div className="tag-bar-row" key={it.tag}>
+            <span className="tag-bar-name">{it.tag}</span>
+            <div className="tag-bar-track"><div className="tag-bar-fill" style={{ width: `${Math.round(it.accuracy)}%` }} /></div>
+            <span className="tag-bar-count">{it.correct}/{it.total} 题 · {Math.round(it.accuracy)}%</span>
+          </div>
+        ))}
+      </div>
+    )
+  }
+  const W = 340
+  const H = 250
+  const cx = W / 2
+  const cy = 122
+  const R = 78
+  const n = rows.length
+  const angle = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / n
+  const point = (i, frac) => [cx + Math.cos(angle(i)) * R * frac, cy + Math.sin(angle(i)) * R * frac]
+  const ringPoints = (frac) => rows.map((_, i) => point(i, frac).map((v) => v.toFixed(1)).join(',')).join(' ')
+  const dataPoints = rows.map((it, i) => point(i, Math.max(0.06, Math.max(0, Math.min(100, it.accuracy)) / 100)))
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="radar-svg" role="img" aria-label="知识点掌握雷达图">
+      {[0.25, 0.5, 0.75, 1].map((f) => (
+        <polygon key={f} points={ringPoints(f)} fill="none" stroke="#cfe2fb" strokeWidth="1" />
+      ))}
+      {rows.map((_, i) => {
+        const [x, y] = point(i, 1)
+        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#d9e8fb" strokeWidth="1" />
+      })}
+      <polygon points={dataPoints.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')} fill="rgba(59,130,246,.28)" stroke={BLUE} strokeWidth="2.5" strokeLinejoin="round" />
+      {dataPoints.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="4" fill="#fff" stroke={BLUE} strokeWidth="2" />)}
+      {rows.map((it, i) => {
+        const [x, y] = point(i, 1.24)
+        const cos = Math.cos(angle(i))
+        const anchor = cos > 0.35 ? 'start' : cos < -0.35 ? 'end' : 'middle'
+        return (
+          <g key={it.tag}>
+            <text x={x} y={y + 4} textAnchor={anchor} className="radar-label">{it.tag}</text>
+            <text x={x} y={y + 18} textAnchor={anchor} className="radar-value">{Math.round(it.accuracy)}%</text>
+          </g>
+        )
+      })}
+    </svg>
   )
 }

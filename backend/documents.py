@@ -1,15 +1,20 @@
 # -*- coding: utf-8 -*-
 """资料解析、切块与存取。"""
 import io
+import html
 import hashlib
 import re
 import sqlite3
+import zipfile
 from datetime import datetime
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlparse
+from xml.etree import ElementTree as ET
 
 from . import retrieval
 
-ALLOWED_EXTS = {".txt", ".md", ".pdf", ".docx", ".pptx"}
+ALLOWED_EXTS = {".txt", ".md", ".pdf", ".docx", ".pptx", ".xlsx", ".png", ".jpg", ".jpeg"}
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 80
 # 章节/小节标题（出现在行首）：Markdown # 标题、第X章、一、二、 或编号标题
@@ -26,10 +31,71 @@ def now() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
 
+def _xlsx_text(data: bytes) -> str:
+    """纯标准库解析 .xlsx（zip + XML）：不依赖 openpyxl。"""
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(data))
+    except Exception as e:  # noqa: BLE001
+        raise DocumentError(f"xlsx 解析失败：{e}") from e
+    shared: list[str] = []
+    if "xl/sharedStrings.xml" in zf.namelist():
+        root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+        for si in root.findall("m:si", ns):
+            shared.append("".join(t.text or "" for t in si.iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t")))
+    parts: list[str] = []
+    sheets = sorted(n for n in zf.namelist() if re.match(r"xl/worksheets/sheet\d+\.xml$", n))
+    for name in sheets:
+        try:
+            root = ET.fromstring(zf.read(name))
+        except Exception:  # noqa: BLE001
+            continue
+        for row in root.iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}row"):
+            values: list[str] = []
+            for c in row.findall("m:c", ns):
+                t = c.get("t")
+                v = c.find("m:v", ns)
+                if t == "inlineStr":
+                    is_el = c.find("m:is", ns)
+                    text = "".join(x.text or "" for x in is_el.iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t")) if is_el is not None else ""
+                elif v is None:
+                    continue
+                elif t == "s":
+                    try:
+                        text = shared[int(v.text)]
+                    except (ValueError, IndexError):
+                        text = ""
+                else:
+                    text = v.text or ""
+                if text.strip():
+                    values.append(text.strip())
+            if values:
+                parts.append(" | ".join(values))
+    if not parts:
+        raise DocumentError("未从表格中提取到文字")
+    return "\n".join(parts)
+
+
+def _ocr_image(data: bytes) -> str:
+    """可选 OCR：需要额外安装 rapidocr_onnxruntime，未安装时给出明确提示。"""
+    try:
+        from rapidocr_onnxruntime import RapidOCR
+    except ImportError as e:
+        raise DocumentError("图片/扫描版 PDF 需要可选 OCR 组件（pip install rapidocr_onnxruntime）") from e
+    try:
+        result, _ = RapidOCR()(data)
+    except Exception as e:  # noqa: BLE001
+        raise DocumentError(f"OCR 识别失败：{e}") from e
+    texts = [str(item[1]) for item in (result or []) if len(item) > 1 and str(item[1]).strip()]
+    if not texts:
+        raise DocumentError("未从图片中识别到文字")
+    return "\n".join(texts)
+
+
 def extract_text(filename: str, data: bytes) -> str:
     ext = Path(filename).suffix.lower()
     if ext not in ALLOWED_EXTS:
-        raise DocumentError("不支持的文件类型，仅支持 .txt / .md / .pdf / .docx / .pptx")
+        raise DocumentError("不支持的文件类型，仅支持 .txt / .md / .pdf / .docx / .pptx / .xlsx / 图片")
     if ext in (".txt", ".md"):
         for enc in ("utf-8-sig", "utf-8", "gb18030"):
             try:
@@ -72,6 +138,10 @@ def extract_text(filename: str, data: bytes) -> str:
         if not text.strip():
             raise DocumentError("未从 PPT 中提取到文字")
         return text
+    if ext == ".xlsx":
+        return _xlsx_text(data)
+    if ext in (".png", ".jpg", ".jpeg"):
+        return _ocr_image(data)
     # pdf
     from pypdf import PdfReader
     try:
@@ -81,8 +151,96 @@ def extract_text(filename: str, data: bytes) -> str:
         raise DocumentError(f"PDF 解析失败：{e}") from e
     text = "\n".join(pages)
     if not text.strip():
-        raise DocumentError("未从 PDF 中提取到文字，可能是扫描版 PDF（本程序不支持 OCR）")
+        try:
+            import fitz  # PyMuPDF（可选）
+        except ImportError:
+            fitz = None
+        if fitz is not None:
+            try:
+                doc = fitz.open(stream=data, filetype="pdf")
+                ocr_parts = [_ocr_image(page.get_pixmap(dpi=150).tobytes("png")) for page in doc]
+                text = "\n".join(ocr_parts)
+            except DocumentError:
+                raise
+            except Exception as e:  # noqa: BLE001
+                raise DocumentError(f"扫描版 PDF OCR 失败：{e}") from e
+            if text.strip():
+                return text
+        raise DocumentError("未从 PDF 中提取到文字，可能是扫描版 PDF（需安装可选 OCR 组件 rapidocr_onnxruntime 与 pymupdf）")
     return text
+
+
+class _HTMLText(HTMLParser):
+    SKIP = {"script", "style", "noscript", "svg"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._skip = 0
+        self._in_title = False
+        self.title = ""
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP:
+            self._skip += 1
+        if tag == "title":
+            self._in_title = True
+
+    def handle_endtag(self, tag):
+        if tag in self.SKIP and self._skip:
+            self._skip -= 1
+        if tag == "title":
+            self._in_title = False
+        if tag in ("p", "div", "li", "h1", "h2", "h3", "h4", "tr", "br", "section", "article"):
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title += data
+            return
+        if not self._skip and data.strip():
+            self.parts.append(data.strip() + " ")
+
+
+def add_url_document(conn: sqlite3.Connection, url: str, title: str | None = None, course: str = "") -> dict:
+    """抓取网页正文并作为资料入库（仅 http/https，单页上限 5MB）。"""
+    url = (url or "").strip()
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise DocumentError("请输入有效的 http/https 网页地址")
+    import httpx
+    try:
+        resp = httpx.get(url, follow_redirects=True, timeout=20.0,
+                         headers={"User-Agent": "Mozilla/5.0 (JingyinXueyuan learning assistant)"})
+    except httpx.HTTPError as e:
+        raise DocumentError(f"抓取网页失败：{e}") from e
+    if resp.status_code >= 400:
+        raise DocumentError(f"抓取网页失败：HTTP {resp.status_code}")
+    raw = resp.content[:5 * 1024 * 1024]
+    charset = resp.encoding or "utf-8"
+    try:
+        page = raw.decode(charset, errors="replace")
+    except LookupError:
+        page = raw.decode("utf-8", errors="replace")
+    parser = _HTMLText()
+    parser.feed(page)
+    text = clean_text(html.unescape("".join(parser.parts)))
+    if len(text) < 20:
+        raise DocumentError("未能从该网页提取到有效正文")
+    doc_title = (title or "").strip() or clean_text(parser.title)[:60] or parsed.netloc
+    return add_document(conn, f"{doc_title}.txt", text.encode("utf-8"), title=doc_title, course=course)
+
+
+def document_toc(conn: sqlite3.Connection, doc_id: int) -> list[dict]:
+    """扫描片段里的章节/小节标题，返回目录（供前端片段弹窗快速跳转）。"""
+    pattern = re.compile(r"^(?:#{1,6}\s*\S.{0,60}|第[一二三四五六七八九十百0-9]+[章节讲部分].{0,60}|[一二三四五六七八九十]+、\s*\S.{0,60})$")
+    out = []
+    for r in conn.execute("SELECT seq, text FROM chunks WHERE document_id = ? ORDER BY seq", (doc_id,)).fetchall():
+        for line in r["text"].splitlines():
+            line = line.strip()
+            if line and len(line) <= 70 and pattern.match(line):
+                out.append({"seq": r["seq"], "title": line.lstrip("#").strip()})
+    return out[:40]
 
 
 def clean_text(text: str) -> str:

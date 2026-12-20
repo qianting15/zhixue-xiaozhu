@@ -15,6 +15,9 @@ export default function Settings({ notify, onDataChange, mascotOn = true, onTogg
   const mascotGlassRef = useRef(null)
   const soundRef = useRef(null)
   const soundGlassRef = useRef(null)
+  const themeRef = useRef(null)
+  const themeGlassRef = useRef(null)
+  const [theme, setTheme] = useState(() => (localStorage.getItem('zhixue_theme') === 'dark' ? 'dark' : 'light'))
   const [info, setInfo] = useState(null)
   const [baseUrl, setBaseUrl] = useState('')
   const [model, setModel] = useState('')
@@ -36,17 +39,28 @@ export default function Settings({ notify, onDataChange, mascotOn = true, onTogg
       soundGlassRef.current = glass.switch(soundRef.current, { reflection: 'soft' })
       handles.push(soundGlassRef.current)
     }
+    if (themeRef.current) {
+      themeGlassRef.current = glass.switch(themeRef.current, { reflection: 'soft' })
+      handles.push(themeGlassRef.current)
+    }
     return () => {
       handles.forEach((h) => h.destroy())
       mascotGlassRef.current = null
       soundGlassRef.current = null
+      themeGlassRef.current = null
     }
   }, [])
 
   useEffect(() => {
     mascotGlassRef.current?.sync()
     soundGlassRef.current?.sync()
-  }, [mascotOn, soundOn])
+    themeGlassRef.current?.sync()
+  }, [mascotOn, soundOn, theme])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('zhixue_theme', theme)
+  }, [theme])
 
   function useLocalModel(url, name) {
     setBaseUrl(url)
@@ -212,6 +226,15 @@ export default function Settings({ notify, onDataChange, mascotOn = true, onTogg
           <span>点击音效（点一下鲸鱼娘播一声同款叫声）</span>
         </label>
         <p className="hint">与 DSHpet 相同的点击音效：音量 0.5，100ms 内连续点击只响一次；关掉即完全静音，下次打开仍会记住你的选择。</p>
+      </div>
+
+      <div className="card settings-form">
+        <h3>🎨 外观</h3>
+        <label className="toggle theme-toggle">
+          <input ref={themeRef} type="checkbox" checked={theme === 'dark'} onChange={(e) => setTheme(e.target.checked ? 'dark' : 'light')} />
+          <span>深色模式（深海夜潜主题）</span>
+        </label>
+        <p className="hint">深色模式会把页面、卡片和输入框切换为夜晚深海的暗色玻璃材质；下次打开仍会记住你的选择。</p>
       </div>
 
       <div className="card settings-form">

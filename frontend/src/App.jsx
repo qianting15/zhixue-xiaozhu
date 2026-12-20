@@ -8,6 +8,7 @@ import Quiz from './components/Quiz.jsx'
 import WrongBook from './components/WrongBook.jsx'
 import Settings from './components/Settings.jsx'
 import Stats from './components/Stats.jsx'
+import Flashcards from './components/Flashcards.jsx'
 import KeyModal from './components/KeyModal.jsx'
 import DeepSea from './components/DeepSea.jsx'
 import BootScreen from './components/BootScreen.jsx'
@@ -20,6 +21,7 @@ const NAV = [
   { key: 'qa', label: '智能问答', icon: '💬' },
   { key: 'quiz', label: '在线自测', icon: '📝' },
   { key: 'wrong', label: '错题本', icon: '🔖' },
+  { key: 'cards', label: '闪卡', icon: '🃏' },
   { key: 'stats', label: '学习报告', icon: '📊' },
   { key: 'settings', label: '设置', icon: '⚙️' },
 ]
@@ -86,6 +88,11 @@ export default function App() {
     refreshAll()
     return () => timerRef.current && clearTimeout(timerRef.current)
   }, [refreshAll])
+
+  useEffect(() => {
+    // 深色模式偏好需要在首页就生效，不能等设置页挂载
+    document.documentElement.dataset.theme = localStorage.getItem('zhixue_theme') === 'dark' ? 'dark' : 'light'
+  }, [])
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
@@ -266,6 +273,7 @@ export default function App() {
           />
         )}
         {tab === 'wrong' && <WrongBook notify={notify} onDataChange={refreshStats} onPractice={startPractice} />}
+        {tab === 'cards' && <Flashcards docs={docs} notify={notify} />}
         {tab === 'stats' && <Stats docs={docs} notify={notify} />}
         {tab === 'settings' && (
           <Settings

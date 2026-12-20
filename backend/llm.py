@@ -98,6 +98,47 @@ def chat(cfg: dict, messages: list[dict], temperature: float = 0.2, max_tokens: 
         raise LLMError(f"大模型返回格式无法解析：{e}") from e
 
 
+def chat_stream(cfg: dict, messages: list[dict], temperature: float = 0.2, max_tokens: int = 1200):
+    """流式调用 /chat/completions，逐段产出助手文本。失败抛 LLMError。"""
+    if not is_configured(cfg):
+        raise LLMError("未配置大模型（未填写 API Key，也未使用本地模型地址）")
+    base = (cfg["llm_base_url"] or DEFAULTS["llm_base_url"]).rstrip("/")
+    url = base + "/chat/completions"
+    payload = {
+        "model": cfg["llm_model"] or DEFAULTS["llm_model"],
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "stream": True,
+    }
+    headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
+    if cfg.get("llm_api_key"):
+        headers["Authorization"] = f"Bearer {cfg['llm_api_key']}"
+    try:
+        with httpx.stream("POST", url, json=payload, timeout=90, headers=headers) as resp:
+            if resp.status_code >= 400:
+                resp.read()
+                raise LLMError(f"大模型接口返回 {resp.status_code}：{resp.text[:200]}")
+            for line in resp.iter_lines():
+                line = (line or "").strip()
+                if not line or not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    chunk = __import__("json").loads(data)
+                    delta = chunk["choices"][0].get("delta", {}).get("content")
+                except Exception:  # noqa: BLE001
+                    continue
+                if delta:
+                    yield delta
+    except LLMError:
+        raise
+    except httpx.HTTPError as e:
+        raise LLMError(f"请求大模型接口失败：{e}") from e
+
+
 def list_models(base_url: str, api_key: str = "", timeout: float = 8.0) -> list[str]:
     """查询 OpenAI 兼容服务 /models，用于检测本地推理服务是否可用。"""
     base = (base_url or DEFAULTS["llm_base_url"]).rstrip("/")
