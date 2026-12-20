@@ -15,7 +15,6 @@ export default function Home({ stats, health, onNavigate, notify, docCount, fish
     <div className="home">
       <section className={`hero card ${showMascot ? '' : 'hero-solo'}`}>
         <div className="hero-text">
-          <span className="badge">AI 智能体综合应用设计</span>
           <h1>鲸音学园</h1>
           <p className="sub">把课程资料交给它，让 AI 帮你划重点、答疑、出题、整理错题。</p>
           <div className="hero-actions">

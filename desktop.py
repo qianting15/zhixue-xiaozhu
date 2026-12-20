@@ -11,6 +11,7 @@ from pathlib import Path
 
 APP_NAME = "鲸音学园"
 WINDOW_TITLE = "鲸音学园 · AI 课程学习助手"
+CLOSING_ANIM_SECONDS = 1.6
 
 
 def app_dir() -> Path:
@@ -165,6 +166,34 @@ def main() -> int:
             except Exception:
                 pass
 
+        closing_state = {"animating": False, "allow": False}
+
+        def on_closing():
+            """首次点关闭时先让页面播放结束动画，动画结束后再真正销毁窗口。"""
+            if closing_state["allow"]:
+                return True
+            if closing_state["animating"]:
+                return False
+            closing_state["animating"] = True
+
+            def play_and_finish():
+                # 该事件在 WinForms UI 线程同步执行，不能在回调里直接等待 evaluate_js，否则会阻塞窗口消息循环
+                played = False
+                try:
+                    played = bool(win.evaluate_js("window.__zxyClosing && window.__zxyClosing()"))
+                except Exception:
+                    played = False
+                time.sleep(CLOSING_ANIM_SECONDS if played else 0.15)
+                closing_state["allow"] = True
+                try:
+                    win.destroy()
+                except Exception:
+                    pass
+
+            threading.Thread(target=play_and_finish, name="zhixue-closing", daemon=True).start()
+            return False
+
+        win.events.closing += on_closing
         webview.start(recenter, debug=False)
     except Exception as exc:
         show_error(f"无法创建应用窗口：{exc}\n请确认系统已安装 Microsoft Edge WebView2 运行时。")

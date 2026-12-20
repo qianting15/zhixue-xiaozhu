@@ -9,6 +9,9 @@ import WrongBook from './components/WrongBook.jsx'
 import Settings from './components/Settings.jsx'
 import Stats from './components/Stats.jsx'
 import KeyModal from './components/KeyModal.jsx'
+import DeepSea from './components/DeepSea.jsx'
+import BootScreen from './components/BootScreen.jsx'
+import EndScreen from './components/EndScreen.jsx'
 import { isClickSoundEnabled, playClickSound, setClickSoundEnabled } from './sound.js'
 
 const NAV = [
@@ -41,6 +44,10 @@ export default function App() {
     try { return localStorage.getItem(MASCOT_PREF) !== 'off' } catch { return true }
   })
   const [soundOn, setSoundOn] = useState(() => isClickSoundEnabled())
+  const [booting, setBooting] = useState(() => {
+    try { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return true }
+  })
+  const [ending, setEnding] = useState(false)
   const timerRef = useRef(null)
 
   const notify = useCallback((mood, say, revertMs = 5000) => {
@@ -83,6 +90,23 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [tab])
+
+  /* 开机动画：约 2.5 秒后谢幕；系统开启“减弱动效”时直接跳过 */
+  useEffect(() => {
+    if (!booting) return undefined
+    const t = setTimeout(() => setBooting(false), 2500)
+    return () => clearTimeout(t)
+  }, [booting])
+
+  /* 结束动画：原生窗口关闭前由 desktop.py 调用 window.__zxyClosing() */
+  useEffect(() => {
+    window.__zxyClosing = () => {
+      setEnding(true)
+      setTimeout(() => setEnding(false), 1650)
+      return true
+    }
+    return () => { delete window.__zxyClosing }
+  }, [])
 
   /* 顶部导航的液态玻璃胶囊：拖动换页、按压回弹、松手折返（Qyin Liquid Glass） */
   useEffect(() => {
@@ -175,6 +199,7 @@ export default function App() {
           <span className="anime-petal p7" />
           <span className="anime-petal p8" />
         </div>
+        <DeepSea />
         <span className="ob b1" />
         <span className="ob b2" />
         <span className="ob b3" />
@@ -260,7 +285,9 @@ export default function App() {
         </button>
       )}
 
-      {keyModal && <KeyModal onDone={onKeySaved} onSkip={closeKeyModal} notify={notify} />}
+      {!booting && keyModal && <KeyModal onDone={onKeySaved} onSkip={closeKeyModal} notify={notify} />}
+      {booting && <BootScreen />}
+      {ending && <EndScreen />}
     </div>
   )
 }
