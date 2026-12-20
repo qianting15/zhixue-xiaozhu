@@ -4,7 +4,7 @@
 >
 > 一个把课程资料变成“私人助教”的全栈桌面应用：上传资料 → 检索问答（带出处）→ 自动出题 → 错题本间隔复习 → 学习报告。应用里还有一位叫 **大肥鱼（鲸鱼娘）** 的 Live2D 虚拟形象学习伙伴，会眨眼、呼吸、说话时口型张合，并随你的学习状态切换表情与提示语。
 
-**直接下载 Windows 便携版**：[鲸音学园 v1.0.0 · Windows 便携版 Release](https://github.com/qianting15/zhixue-xiaozhu/releases/tag/v1.0.0)（解压后双击 `鲸音学园.exe` 即可运行）
+**直接下载 Windows 便携版**：[鲸音学园 v1.1.0 · Windows 便携版 Release](https://github.com/qianting15/zhixue-xiaozhu/releases/tag/v1.1.0)（解压后双击 `鲸音学园.exe` 即可运行）
 
 ![首页](docs/screenshots/e2e-home.png)
 
