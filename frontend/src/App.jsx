@@ -9,7 +9,7 @@ import WrongBook from './components/WrongBook.jsx'
 import Settings from './components/Settings.jsx'
 import Stats from './components/Stats.jsx'
 import KeyModal from './components/KeyModal.jsx'
-import { isClickSoundEnabled, setClickSoundEnabled } from './sound.js'
+import { isClickSoundEnabled, playClickSound, setClickSoundEnabled } from './sound.js'
 
 const NAV = [
   { key: 'home', label: '学习台', icon: '🏠' },
@@ -143,6 +143,7 @@ export default function App() {
   }
 
   function pokeFish() {
+    playClickSound()
     notify('happy', HELLOS[Math.floor(Math.random() * HELLOS.length)])
   }
 
