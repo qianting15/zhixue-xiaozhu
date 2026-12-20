@@ -1,4 +1,4 @@
-param([string]$Title = "智学小助", [string]$Out = "desktop-window.png")
+param([string]$Title = "鲸音学园", [string]$Out = "desktop-window.png")
 Add-Type -AssemblyName System.Drawing
 $src = @'
 using System;

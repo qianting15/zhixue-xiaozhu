@@ -1,10 +1,10 @@
-# 智学小助 · AI 课程学习助手
+# 鲸音学园 · AI 课程学习助手
 
 > 《人工智能技术与应用》课程设计项目 —— AI 智能体综合应用设计方向
 >
 > 一个把课程资料变成“私人助教”的全栈桌面应用：上传资料 → 检索问答（带出处）→ 自动出题 → 错题本间隔复习 → 学习报告。应用里还有一位叫 **大肥鱼（鲸鱼娘）** 的 Live2D 虚拟形象学习伙伴，会眨眼、呼吸、说话时口型张合，并随你的学习状态切换表情与提示语。
 
-**直接下载 Windows 便携版**：[智学小助 v1.0.0 · Windows 便携版 Release](https://github.com/qianting15/zhixue-xiaozhu/releases/tag/v1.0.0)（解压后双击 `智学小助.exe` 即可运行）
+**直接下载 Windows 便携版**：[鲸音学园 v1.0.0 · Windows 便携版 Release](https://github.com/qianting15/zhixue-xiaozhu/releases/tag/v1.0.0)（解压后双击 `鲸音学园.exe` 即可运行）
 
 ![首页](docs/screenshots/e2e-home.png)
 
@@ -18,7 +18,7 @@
 | 📝 在线自测 | 按所选资料生成选择题 + 简答题。配置大模型时由大模型出题（带答案与解析）；未配置时**模板出题**也会从资料定义句生成 **4 选 1 选择题**（其他知识点定义句作干扰项）与简答题。 |
 | 🎯 错题专项 | 错题本可一键 **“只练错题”**，或从“在线自测”按知识点范围组一套错题重练卷（`source=wrong`）。 |
 | 🔖 错题本 | 答错自动收录；**连续答对 2 次才移出错题本**；按 **1 / 3 / 7 天** 间隔安排下次复习，首页与学习报告会提示“今日待复习”的错题数量。 |
-| 📊 学习报告 | 海洋蓝配色的纯 SVG 图表：正确率环形图、近 7 天答题趋势、**按资料统计**、错题知识点分布；可一键 **导出 PDF 学习报告**；也可把任意资料导出为 **复习提纲**（Markdown / Word .docx），自动整理章节结构、核心概念定义和错题回顾。 |
+| 📊 学习报告 | 学园风清新配色的纯 SVG 图表：正确率环形图、近 7 天答题趋势、**按资料统计**、错题知识点分布；可一键 **导出 PDF 学习报告**；也可把任意资料导出为 **复习提纲**（Markdown / Word .docx），自动整理章节结构、核心概念定义和错题回顾。 |
 | 🐋 大肥鱼虚拟形象 | **Live2D 实时渲染**的鲸鱼娘学习伙伴：眨眼、呼吸、视线跟随、**说话口型同步**，思考时冒出问号、答对时开心、答错时打气、出错时流汗；待机偶尔吐泡泡。点击鲸鱼娘会播放与 DSHpet 同款的**点击音效**（`click-duck.wav`，音量 0.5，100ms 节流）；首页大图展示，其他页面右下角常驻，可点击互动；Live2D 加载失败时**退回静态鲸鱼娘立绘**；可在设置中**关闭吉祥物**或**关闭点击音效**。 |
 | ⚙️ 设置与数据管理 | 配置任意 OpenAI 兼容接口（DeepSeek、通义千问兼容模式、本地 Ollama 等）并测试连接；**本地大模型部署助手**（检测本机硬件、推荐模型、一键填入 Ollama 配置）；吉祥物显示与点击音效开关；**导出 SQLite 数据库备份（.db）**、**清空全部学习数据**。密钥只保存在本机 SQLite。 |
 | 🖥️ 原生桌面窗口 | 通过 pywebview + Edge WebView2 以**独立应用窗口**运行（不是浏览器标签页）：自带标题栏，适配高 DPI 缩放，内置后端自动选空闲端口，exe 使用鲸鱼娘图标。 |
@@ -37,7 +37,7 @@
 
 ## 二、技术栈
 
-- **前端**：React 18 + Vite 5，纯 CSS 手写界面（海洋蓝主题，**全站液态玻璃**：卡片、按钮、输入框、对话气泡、弹窗、图表卡与顶部悬浮“液态玻璃”胶囊导航统一采用半透明毛玻璃背景 + backdrop-filter 实时模糊 + 白色高光描边 + 内阴影，底层海洋光斑透过玻璃被染色模糊）；导航切换、大模型配置弹窗的云端/本地页签与吉祥物开关接入 [青音液态玻璃 Qyin Liquid Glass 2.0](https://github.com/Qyin24/qyin-liquid-glass)（MIT）的玻璃控件内核（`frontend/public/qyin/`）：选中胶囊随页面切换滑动，按住可拖动换页、松手回弹折返，支持方向键切换；吉祥物采用 Live2D Cubism 4 模型 + PIXI.js 渲染（`pixi-live2d-display`）
+- **前端**：React 18 + Vite 5，纯 CSS 手写界面（**二次元学园风 + 动态梦幻天空背景**：粉蓝紫糖果色、圆角卡片彩色描边、标题渐变大字与贴纸星标，背景有粉彩天空、漂浮云朵、旋转彩虹、闪烁星星、流星与飘落樱花瓣，并遵循系统“减少动态效果”设置；**全站液态玻璃**：卡片、按钮、输入框、对话气泡、弹窗、图表卡与顶部悬浮“液态玻璃”胶囊导航统一采用半透明毛玻璃背景 + backdrop-filter 实时模糊 + 白色高光描边 + 内阴影，底层海洋光斑透过玻璃被染色模糊）；导航切换、大模型配置弹窗的云端/本地页签与吉祥物开关接入 [青音液态玻璃 Qyin Liquid Glass 2.0](https://github.com/Qyin24/qyin-liquid-glass)（MIT）的玻璃控件内核（`frontend/public/qyin/`）：选中胶囊随页面切换滑动，按住可拖动换页、松手回弹折返，支持方向键切换；吉祥物采用 Live2D Cubism 4 模型 + PIXI.js 渲染（`pixi-live2d-display`）
 - **后端**：Python 3.12 + FastAPI + Uvicorn
 - **数据存储**：SQLite（本地数据库文件 `data/zhixue.db`，含 FTS5 全文索引）
 - **文件解析**：pypdf（PDF）、python-docx（Word）、python-pptx（PPT）、fpdf2（PDF 学习报告）
@@ -49,7 +49,7 @@
 
 ### 方式一：一键启动（Windows，原生窗口）
 
-双击项目根目录下的 **`启动智学小助.bat`**，脚本会自动完成：创建虚拟环境 → 安装依赖 → 构建前端 → 以桌面应用窗口启动（`pythonw.exe desktop.py`）。
+双击项目根目录下的 **`启动鲸音学园.bat`**，脚本会自动完成：创建虚拟环境 → 安装依赖 → 构建前端 → 以桌面应用窗口启动（`pythonw.exe desktop.py`）。
 
 ### 方式二：手动启动
 
@@ -74,7 +74,7 @@ npm run dev        # http://127.0.0.1:5173 ，/api 自动代理到 8000
 .\.venv\Scripts\python.exe desktop.py
 ```
 
-`desktop.py` 会在后台线程启动后端（8000 被占用时自动换空闲端口），等待 `/api/health` 就绪后创建标题为「智学小助 · AI 课程学习助手」的原生窗口。若系统缺少 WebView2 运行时或未安装 pywebview，会自动退回系统默认浏览器打开，保证仍可使用。首次体验可在「资料库」点“加载示例资料”，然后直接去「智能问答」提问或「在线自测」出题。接口文档：http://127.0.0.1:8000/docs 。
+`desktop.py` 会在后台线程启动后端（8000 被占用时自动换空闲端口），等待 `/api/health` 就绪后创建标题为「鲸音学园 · AI 课程学习助手」的原生窗口。若系统缺少 WebView2 运行时或未安装 pywebview，会自动退回系统默认浏览器打开，保证仍可使用。首次体验可在「资料库」点“加载示例资料”，然后直接去「智能问答」提问或「在线自测」出题。接口文档：http://127.0.0.1:8000/docs 。
 
 ### 配置大模型（可选）
 
@@ -94,10 +94,10 @@ npm run dev        # http://127.0.0.1:5173 ，/api 自动代理到 8000
 
 ```
 zhixue-xiaozhu/
-├─ 启动智学小助.bat          一键启动脚本（以原生窗口启动）
+├─ 启动鲸音学园.bat          一键启动脚本（以原生窗口启动）
 ├─ desktop.py                桌面版启动器：内置后端 + pywebview 原生窗口 + DPI 适配
-├─ 智学小助.ico              应用图标（鲸鱼娘头像，多尺寸 ICO）
-├─ 智学小助.spec             PyInstaller 打包配置
+├─ 鲸音学园.ico              应用图标（鲸鱼娘头像，多尺寸 ICO）
+├─ 鲸音学园.spec             PyInstaller 打包配置
 ├─ requirements.txt          后端依赖（含 pywebview、python-pptx、fpdf2、pillow）
 ├─ backend/                  后端（FastAPI）
 │  ├─ main.py                API 路由 + 托管前端静态文件
@@ -204,19 +204,19 @@ npm test
 - 打包命令（在项目根目录、已安装 pyinstaller 的 venv 中执行）：
 
   ```powershell
-  pyinstaller --noconfirm --clean --onedir --windowed --name "智学小助" --icon "智学小助.ico" `
+  pyinstaller --noconfirm --clean --onedir --windowed --name "鲸音学园" --icon "鲸音学园.ico" `
     --add-data "frontend/dist;frontend/dist" --add-data "samples;samples" `
     --collect-submodules uvicorn --collect-submodules backend --collect-data docx --collect-all webview desktop.py
   ```
 
-- 产物：`dist/智学小助/`（含 `智学小助.exe`、`_internal/` 依赖、内置前端 dist 与 live2d 模型、静态备用立绘、示例资料、`使用说明.txt`）。
-- 运行 `智学小助.exe` 即弹出独立应用窗口（标题「智学小助 · AI 课程学习助手」）。
+- 产物：`dist/鲸音学园/`（含 `鲸音学园.exe`、`_internal/` 依赖、内置前端 dist 与 live2d 模型、静态备用立绘、示例资料、`使用说明.txt`）。
+- 运行 `鲸音学园.exe` 即弹出独立应用窗口（标题「鲸音学园 · AI 课程学习助手」）。
 
 ## 十、虚拟形象致谢与许可
 
 - **大肥鱼（鲸鱼娘）虚拟形象**：B 站 @氵六青 的 Live2D 模型（绑定 / 动作 / 表情）；角色形象原作：上善无形「溟月」，女仆鲸鱼娘二设：ZipZipPipe。
 - 模型与整合代码取自开源项目 [Andersen216/dsh-whale-girl-live2d](https://github.com/Andersen216/dsh-whale-girl-live2d)：项目代码 MIT（© Andersen216），`assets/model/**` 美术素材为 CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享），本项目仅用于课程学习与非商业演示，并保留原作者署名。许可全文与来源说明存档于 `third_party/dsh-whale-girl-live2d/`。
-- **静态备用立绘**（`mascot-fallback.png`）与**应用图标**（`智学小助.ico`、`favicon.png`，取自 Live2D 模型自带 icon）来自同一鲸鱼娘开源素材体系，仅用于非商业课程演示。
+- **静态备用立绘**（`mascot-fallback.png`）与**应用图标**（`鲸音学园.ico`、`favicon.png`，取自 Live2D 模型自带 icon）来自同一鲸鱼娘开源素材体系，仅用于非商业课程演示。
 - **运行时库**：Live2D Cubism Core for Web（Live2D Inc.，遵循 Live2D Proprietary Software License）、PIXI.js 6.5.10（MIT）、pixi-live2d-display 0.4.0（MIT），随 `frontend/public/live2d/vendor/` 一并分发。
 - **液态玻璃控件**：顶部导航、配置弹窗页签与吉祥物开关使用 [Qyin24/qyin-liquid-glass](https://github.com/Qyin24/qyin-liquid-glass) 2.0 的 `glass.css`、`core.js`、`tabs.js`、`track.js`、`switch.js`（MIT，© 2026 Qyin24），原样存放于 `frontend/public/qyin/`；许可全文与说明存档于 `third_party/qyin-liquid-glass/`。本项目未引入其 WebGL 折射模块（`optics.js`），使用其 CSS 分层玻璃与按压/回弹/拖动手感，并叠加自己的海洋蓝配色。
 - **点击音效**：点击鲸鱼娘时播放的音效文件 `click-duck.wav` 与播放行为（音量 0.5、100ms 节流、失败静默）取自 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)（MIT，© 2026 PC2005-cloud），原样存放于 `frontend/public/sounds/click-duck.wav`，许可与说明存档于 `third_party/dsh-pet-click-sound/`。

@@ -16,7 +16,7 @@ export default function Home({ stats, health, onNavigate, notify, docCount, fish
       <section className={`hero card ${showMascot ? '' : 'hero-solo'}`}>
         <div className="hero-text">
           <span className="badge">AI 智能体综合应用设计</span>
-          <h1>智学小助</h1>
+          <h1>鲸音学园</h1>
           <p className="sub">把课程资料交给它，让 AI 帮你划重点、答疑、出题、整理错题。</p>
           <div className="hero-actions">
             <button className="btn primary" onClick={() => onNavigate('docs')}>上传资料</button>
@@ -74,7 +74,7 @@ export default function Home({ stats, health, onNavigate, notify, docCount, fish
       <section className="card fish-intro">
         <h3>🐋 学习伙伴：鲸鱼娘 · 大肥鱼</h3>
         <p>
-          大肥鱼是智学小助的虚拟形象——一位蓝色长发、戴着女仆头饰、身后拖着大鲸尾的鲸鱼娘，采用 Live2D 技术实时渲染，会眨眼、呼吸、轻轻摆动；
+          大肥鱼是鲸音学园的虚拟形象——一位蓝色长发、戴着女仆头饰、身后拖着大鲸尾的鲸鱼娘，采用 Live2D 技术实时渲染，会眨眼、呼吸、轻轻摆动；
           说话时嘴巴会跟着张合，待机时偶尔吐个泡泡；在你思考时冒出问号、在你答对时开心欢笑、在你答错时流汗鼓励。点击鲸鱼娘可以随时和她打招呼。
         </p>
         <p className="credit">

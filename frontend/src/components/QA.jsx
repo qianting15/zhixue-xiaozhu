@@ -111,7 +111,7 @@ export default function QA({ notify, onDataChange, onViewSource }) {
             {messages.length === 0 && (
               <div className="chat-empty">
                 <div className="chat-empty-icon">🐋</div>
-                <p>把不会的问题交给智学小助吧！试试这些问题：</p>
+                <p>把不会的问题交给鲸音学园吧！试试这些问题：</p>
                 <div className="quick-list">
                   {QUICK.map((q) => (
                     <button key={q} className="chip" onClick={() => send(q)}>{q}</button>
@@ -124,7 +124,7 @@ export default function QA({ notify, onDataChange, onViewSource }) {
                 <div className="msg-avatar">{m.role === 'user' ? '🧑‍🎓' : '🐋'}</div>
                 <div className="msg-body">
                   <div className="msg-role">
-                    {m.role === 'user' ? '我' : '智学小助'}
+                    {m.role === 'user' ? '我' : '鲸音学园'}
                     {m.role === 'assistant' && m.mode && (
                       <span className={`tag ${m.mode === 'llm' ? 'ok' : 'warn'}`}>{m.mode === 'llm' ? '大模型作答' : '检索摘录'}</span>
                     )}

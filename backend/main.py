@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""智学小助 FastAPI 入口：API + 前端静态资源。"""
+"""鲸音学园 FastAPI 入口：API + 前端静态资源。"""
 import json
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="智学小助 API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="鲸音学园 API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
@@ -259,7 +259,7 @@ def report_pdf(conn=DB):
         body = export.study_report_pdf(conn)
     except RuntimeError as e:
         raise HTTPException(500, str(e))
-    filename = f"智学小助-学习报告-{datetime.now():%Y%m%d}.pdf"
+    filename = f"鲸音学园-学习报告-{datetime.now():%Y%m%d}.pdf"
     return Response(content=body, media_type="application/pdf",
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"})
 

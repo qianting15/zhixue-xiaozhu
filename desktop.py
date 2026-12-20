@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""智学小助 Windows 桌面版启动器：内置后端服务并以原生应用窗口打开。"""
+"""鲸音学园 Windows 桌面版启动器：内置后端服务并以原生应用窗口打开。"""
 import ctypes
 import os
 import socket
@@ -9,8 +9,8 @@ import time
 import urllib.request
 from pathlib import Path
 
-APP_NAME = "智学小助"
-WINDOW_TITLE = "智学小助 · AI 课程学习助手"
+APP_NAME = "鲸音学园"
+WINDOW_TITLE = "鲸音学园 · AI 课程学习助手"
 
 
 def app_dir() -> Path:
@@ -180,5 +180,5 @@ def main() -> int:
 if __name__ == "__main__":
     code = main()
     if code != 0 and getattr(sys, "frozen", False):
-        show_error("智学小助启动失败，请重新解压或联系开发者。")
+        show_error("鲸音学园启动失败，请重新解压或联系开发者。")
     sys.exit(code)

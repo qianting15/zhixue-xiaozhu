@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title 智学小助 - AI 课程学习助手
+title 鲸音学园 - AI 课程学习助手
 
 if not exist ".venv\Scripts\python.exe" (
   echo [1/4] 正在创建 Python 虚拟环境...
@@ -18,7 +18,7 @@ if not exist "frontend\dist\index.html" (
   popd
 )
 
-echo [4/4] 正在打开智学小助桌面窗口...
+echo [4/4] 正在打开鲸音学园桌面窗口...
 start "" ".venv\Scripts\pythonw.exe" desktop.py
 goto :eof
 

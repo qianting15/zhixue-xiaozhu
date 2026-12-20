@@ -105,7 +105,7 @@ def outline_markdown(conn: sqlite3.Connection, doc_id: int) -> str:
     doc = o["doc"]
     lines = [f"# 《{doc['title']}》复习提纲", ""]
     meta = [f"课程：{doc['course']}" if doc.get("course") else "", f"生成时间：{datetime.now():%Y-%m-%d %H:%M}"]
-    lines += ["> " + " ｜ ".join(x for x in meta if x) + " ｜ 由「智学小助」自动整理", ""]
+    lines += ["> " + " ｜ ".join(x for x in meta if x) + " ｜ 由「鲸音学园」自动整理", ""]
 
     lines += ["## 一、资料结构", ""]
     if o["headings"]:
@@ -162,7 +162,7 @@ def outline_docx(conn: sqlite3.Connection, doc_id: int) -> bytes:
     _style_run(p.add_run(f"《{doc_data['title']}》复习提纲"), size=20, bold=True, color=primary)
     meta = [f"课程：{doc_data['course']}" if doc_data.get("course") else "", f"生成时间：{datetime.now():%Y-%m-%d %H:%M}"]
     p = d.add_paragraph()
-    _style_run(p.add_run(" ｜ ".join(x for x in meta if x) + " ｜ 由「智学小助」自动整理"), size=9, color=muted)
+    _style_run(p.add_run(" ｜ ".join(x for x in meta if x) + " ｜ 由「鲸音学园」自动整理"), size=9, color=muted)
 
     def heading(text: str):
         p = d.add_paragraph()
@@ -250,8 +250,8 @@ def study_report_pdf(conn: sqlite3.Connection) -> bytes:
     pdf.set_fill_color(37, 99, 235)
     pdf.rect(0, 0, 210, 6, style="F")
     pdf.ln(6)
-    title("智学小助 · 学习报告", size=20, color=blue, lh=12)
-    body(f"生成时间：{datetime.now():%Y-%m-%d %H:%M} ｜ 由「智学小助」根据本地学习数据自动生成", size=9, color=muted)
+    title("鲸音学园 · 学习报告", size=20, color=blue, lh=12)
+    body(f"生成时间：{datetime.now():%Y-%m-%d %H:%M} ｜ 由「鲸音学园」根据本地学习数据自动生成", size=9, color=muted)
 
     heading("一、学习概览")
     body(f"学习资料：{s['documents']} 份 ｜ 知识片段：{s['chunks']} 段 ｜ 问答会话：{s['sessions']} 个 ｜ 自测卷：{s['quizzes']} 套")
@@ -305,5 +305,5 @@ def study_report_pdf(conn: sqlite3.Connection) -> bytes:
         body("错题本已清空，继续保持！", color=muted)
 
     pdf.ln(6)
-    body("—— 报告结束 · 智学小助 ——", size=9, color=muted)
+    body("—— 报告结束 · 鲸音学园 ——", size=9, color=muted)
     return bytes(pdf.output())

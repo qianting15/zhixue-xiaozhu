@@ -65,7 +65,7 @@ export default function Stats({ docs, notify }) {
     notify('thinking', '大肥鱼正在排版学习报告…')
     try {
       const blob = await api.reportPdf()
-      downloadBlob(blob, `智学小助-学习报告-${stamp()}.pdf`)
+      downloadBlob(blob, `鲸音学园-学习报告-${stamp()}.pdf`)
       notify('happy', 'PDF 学习报告已导出！')
     } catch (e) {
       setError(e.message)

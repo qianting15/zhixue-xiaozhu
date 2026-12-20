@@ -150,6 +150,31 @@ export default function App() {
   return (
     <div className="app">
       <div className="ocean-bg" aria-hidden="true">
+        <div className="anime-sky">
+          <span className="anime-rainbow" />
+          <span className="anime-cloud c1" />
+          <span className="anime-cloud c2" />
+          <span className="anime-cloud c3" />
+          <span className="anime-cloud c4" />
+          <span className="anime-spark s1">✦</span>
+          <span className="anime-spark s2">✧</span>
+          <span className="anime-spark s3">✦</span>
+          <span className="anime-spark s4">✧</span>
+          <span className="anime-spark s5">✦</span>
+          <span className="anime-spark s6">✧</span>
+          <span className="anime-spark s7">✦</span>
+          <span className="anime-spark s8">✧</span>
+          <span className="anime-shoot sh1" />
+          <span className="anime-shoot sh2" />
+          <span className="anime-petal p1" />
+          <span className="anime-petal p2" />
+          <span className="anime-petal p3" />
+          <span className="anime-petal p4" />
+          <span className="anime-petal p5" />
+          <span className="anime-petal p6" />
+          <span className="anime-petal p7" />
+          <span className="anime-petal p8" />
+        </div>
         <span className="ob b1" />
         <span className="ob b2" />
         <span className="ob b3" />
@@ -164,7 +189,7 @@ export default function App() {
         <div className="brand" onClick={() => setTab('home')}>
           <span className="brand-logo">🐋</span>
           <div>
-            <div className="brand-name">智学小助</div>
+            <div className="brand-name">鲸音学园</div>
             <div className="brand-sub">AI 课程学习助手 · 鲸鱼娘大肥鱼陪你学</div>
           </div>
         </div>
